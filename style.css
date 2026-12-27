@@ -57,17 +57,21 @@ claude-header{display:flex;align-items:flex-end;gap:0 22px;background:var(--kraf
 .pill b{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;display:inline-block;flex:none}
 .pill.is-ok b{background:var(--green);border-color:var(--kraftink)}.pill.is-warn b{background:var(--mark);border-color:var(--kraftink)}
 .pill span{overflow:hidden;text-overflow:ellipsis}
-.mel{display:flex;align-items:center;gap:7px;flex:none;min-height:40px;margin-bottom:4px;padding:0 12px 0 9px;border:1.5px solid currentColor;border-radius:5px;color:inherit;font:650 15px/1 var(--b);text-decoration:none;white-space:nowrap}
-.mel svg{width:19px;height:19px}.mel:hover{background:rgba(255,255,255,.2)}.mel[aria-current=page]{background:var(--bg);color:var(--ink)}
-@media(max-width:1070px){.pill:has(+.mel:not(.hide)) span{display:none}}
-@media(min-width:641px) and (max-width:760px){.mel{padding:0 9px}.mel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:350px){.mel span{max-width:92px;overflow:hidden;text-overflow:ellipsis}}
-@media(min-width:641px) and (max-width:860px){claude-header:has(.mel:not(.hide)){gap:0 14px}claude-header:has(.mel:not(.hide)) .tabs a{padding-inline:9px}}
+.mel{display:flex;align-items:center;gap:7px;flex:0 1 auto;min-width:40px;min-height:40px;margin-bottom:4px;padding:0 12px 0 9px;border:1.5px solid currentColor;border-radius:5px;color:inherit;font:650 15px/1 var(--b);text-decoration:none;white-space:nowrap}
+.mel svg{width:19px;height:19px;flex:none}.mel span{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.35}.mel:hover{background:rgba(255,255,255,.2)}.mel[aria-current=page]{background:var(--bg);color:var(--ink)}
+@media(max-width:1190px){.pill:has(+.mel:not(.hide)) span{display:none}}
+@media(min-width:711px) and (max-width:775px){.mel{padding:0 9px}.mel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:370px){.mel span{max-width:92px}}
+@media(min-width:711px) and (max-width:935px){claude-header:has(.mel:not(.hide)){gap:0 14px}claude-header:has(.mel:not(.hide)) .tabs a{padding-inline:9px}}
+/* Next to the sign-in button there is no room for five tabs below that, so they get a row of their own, as on a phone. */
+@media(min-width:641px) and (max-width:710px){claude-header:has(.mel:not(.hide)){flex-wrap:wrap;padding-top:6px;top:-50px;gap:0 14px}claude-header:has(.mel:not(.hide)) :is(.brand,.pill){min-height:42px;margin-bottom:2px}claude-header:has(.mel:not(.hide)) .tabs{order:9;width:100%}.running claude-header:has(.mel:not(.hide)){top:0}}
 @media(max-width:860px){.pill span{display:none}}
 @media(max-width:640px){claude-header{flex-wrap:wrap;padding:6px 12px 0;top:-50px;gap:0 10px}.brand{min-height:42px;margin-bottom:2px;font-size:21px}.pill{min-height:42px;margin-bottom:2px}.tabs{order:9;width:100%;justify-content:space-between}.tabs a{flex:1 1 auto;justify-content:center;padding:0 6px;font-size:15.5px;min-height:44px}html{scroll-padding-top:60px}}
 /* Claude puts its Comment and Share buttons at the end of this row, so there our tabs get a row of their own sooner. */
-@media(max-width:1160px){.in-claude .pill span{display:none}}
-@media(min-width:641px) and (max-width:940px){.in-claude claude-header{flex-wrap:wrap;padding-top:6px;top:-50px;gap:0 14px}.in-claude .brand,.in-claude .pill{min-height:42px;margin-bottom:2px}.in-claude .tabs{order:9;width:100%}.in-claude .running claude-header{top:0}}
+@media(max-width:1260px){.in-claude .pill span{display:none}}
+@media(max-width:1719px){.in-claude .asking .pill span{display:none}}
+@media(min-width:1240px) and (max-width:1330px){.in-claude .asking claude-header{flex-wrap:wrap;padding-top:6px;top:-50px;gap:0 14px}.in-claude .asking :is(.brand,.pill){min-height:42px;margin-bottom:2px}.in-claude .asking .tabs{order:9;width:100%}}
+@media(min-width:641px) and (max-width:1010px){.in-claude claude-header{flex-wrap:wrap;padding-top:6px;top:-50px;gap:0 14px}.in-claude .brand,.in-claude .pill{min-height:42px;margin-bottom:2px}.in-claude .tabs{order:9;width:100%}.in-claude .running claude-header{top:0}}
 
 /* ---------- controls */
 .btn{min-height:44px;padding:9px 17px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;font-weight:650;line-height:1.25;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-align:center;text-decoration:none}
@@ -630,7 +634,7 @@ button.pickt:hover{border-color:var(--ink)}
 .oldc .o b{display:block;font-weight:600}.oldc .o small{color:var(--muted);font-size:14px}
 @media(min-width:1240px){.askp{width:400px}.asking main,.asking .foot{margin-right:400px}.asking claude-header{margin-right:400px;padding-inline:calc(max(0px,(100% - 1672px)/2) + max(16px,3vw))}.asking .hero .wrap{grid-template-columns:minmax(0,1fr)}}
 /* the lesson keeps its width, and you keep your place, while the chat is open */
-@media(min-width:1240px) and (max-width:1599px){.asking .learn{grid-template-columns:minmax(0,1fr)}.asking .side{display:none}.asking .pill span{display:none}.asking claude-header{gap:0 10px}.asking .tabs a{padding-inline:8px}}
+@media(min-width:1240px) and (max-width:1599px){.asking .learn{grid-template-columns:minmax(0,1fr)}.asking .side{display:none}.asking .pill span{display:none}.asking claude-header{gap:0 10px}.asking .tabs a{padding-inline:7px}}
 @media(max-width:640px){.askp{width:100%;border-left:0}.askp header{padding:6px 4px 6px 16px;gap:0}.askp header h2{font-size:20px}.askp header button{padding:0 8px}.askbtn{right:12px;bottom:12px;min-height:48px;padding:0 16px 0 13px}}
 @media(max-width:350px){.askp header{padding-left:12px}.askp header h2{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis}.askp header button{padding:0 6px;font-size:14px}}
 .nar{display:none}
@@ -881,6 +885,7 @@ button.pickt:hover{border-color:var(--ink)}
 .stamps{grid-template-columns:minmax(0,1fr);gap:16px}}
 @media(max-width:360px){.vsh .seg button{padding-left:6px;padding-right:6px;font-size:15px}.corner .pt{font-size:50px}.seal{width:70px;height:70px}.seal b{font-size:19px}.seal span{font-size:13px}}
 @media(max-width:430px){.ivbar .oft{visibility:hidden;width:0;margin-left:-8px;overflow:hidden}}
+@media(max-width:359px){.ivbar{padding-inline:12px;gap:5px 6px}.ivbar .oft{margin-left:-6px}.ivbar .btn{padding-inline:8px}.ivbar .clock{font-size:19px}}   /* the clock and three buttons in one row, also on the smallest phones */
 
 /* ---------- your account */
 #acct>.lead{max-width:44em}#acct>.lead,#acct .banner,#dlg-box p{overflow-wrap:anywhere}
@@ -925,7 +930,8 @@ button.pickt:hover{border-color:var(--ink)}
 .stars label:hover span{background:var(--panel)}.stars input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.stars input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:900px){.two2{grid-template-columns:minmax(0,1fr)}.two2 .new{border-top:1.5px solid var(--ink);padding-top:22px}}
 @media(max-width:640px){.stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}.stars span{width:100%;text-align:center}.tabs a{font-size:15px;padding:0 4px}}
-@media(max-width:359px){.tabs a{font-size:13.5px;padding:0 2px}}
+@media(max-width:374px){.tabs a{font:650 16px/1 var(--h);font-stretch:80%;padding:0 3px}}   /* the narrow letters of the headings: five words in 300 pixels */
+@media(max-width:345px){.tabs a{font-size:15px;padding:0 2px}}
 
 /* ---------- counting visits, and what is kept (stats.js) */
 .counts{background:var(--tk);border-bottom:1px solid var(--line)}.counts>div{max-width:1272px;margin:0 auto;padding:11px max(16px,3vw);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;font-size:15.5px;line-height:1.45}
@@ -933,7 +939,7 @@ button.pickt:hover{border-color:var(--ink)}
 #priv h2{font-size:23px;margin:1.5em 0 .4em}#priv p{max-width:44em}.cnts{font-weight:600}#priv .muted:empty{display:none}
 
 /* narrower than any phone: a small pane next to something else */
-@media(max-width:319px){claude-header{gap:0 6px}.mel{padding:0 8px 0 5px}.mel span{max-width:54px}.tabs a{padding:0 2px;font-size:13px}.topics{grid-template-columns:minmax(0,1fr)}.topics button{min-height:0;padding:11px 14px}table.t{font-size:13.5px}table.t th,table.t td{padding-right:8px}.ivbar{padding-inline:12px}.ivbar .btn{padding-inline:9px}.askbtn{padding:0 12px}.askbtn span{display:none}.crow .acts{gap:0 16px}}
+@media(max-width:319px){claude-header{gap:0 6px;padding-inline:8px}.mel{padding:0 8px 0 5px}.mel span{max-width:54px}.tabs{gap:0}.tabs a{padding:0 1px;font-size:13.5px;font-stretch:78%}.topics{grid-template-columns:minmax(0,1fr)}.topics button{min-height:0;padding:11px 14px}table.t{font-size:13.5px}table.t th,table.t td{padding-right:8px}.ivbar{padding-inline:8px;gap:5px}.ivbar .btn{padding-inline:6px;font-size:13px}.ivbar .clock{font-size:17px}.askbtn{padding:0 12px}.askbtn span{display:none}.crow .acts{gap:0 16px}}
 
 /* ---------- badges and signs (badges.js) */
 .ic{width:24px;height:24px;flex:none}
@@ -1007,7 +1013,7 @@ button.pickt:hover{border-color:var(--ink)}
 .road:not(.slim) .rn{align-self:end;margin:0}.road:not(.slim) small{align-self:start}
 .road.slim .bdg{width:34px;height:52px}.road.slim .now .bdg{width:48px}.road.slim li{padding:0}.road.slim li+li::before{top:24px;height:5px}
 .road.slim small,.road.slim li:not(.now) .rn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.road.slim .rn{font-size:17px;margin-top:2px;white-space:nowrap}
+.road.slim .rn{font-size:17px;margin-top:2px;white-space:nowrap}.road.slim li:first-child .rn{justify-self:start}.road.slim li:last-child .rn{justify-self:end}
 .way{padding:16px 14px 14px}.wayh{gap:12px 16px;margin-bottom:12px;padding-bottom:16px;align-items:flex-start}.wayh>.bdg{width:78px}.wayh>div{flex:1 1 200px}.wayh h2{font-size:34px}
 .seal.vs{width:64px;height:64px;margin:0 0 0 -32px;top:14px}.seal.vs b{font-size:27px}
 .goal{padding:16px 14px 18px}.stepup{padding:12px 14px;gap:12px}
@@ -1015,3 +1021,4 @@ button.pickt:hover{border-color:var(--ink)}
 .gain{gap:14px}
 }
 @media(max-width:380px){.goal>.seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:319px){.goal>.seg button{padding-inline:3px;font-size:14.5px}}

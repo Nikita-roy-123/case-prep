@@ -1,6 +1,6 @@
 // CaseKraft: counts visits, so that whoever runs the site can see how many people come, which parts they use and how many come back.
 // It uses the Google Analytics of the Firebase project in config.js. Until that is switched on in Firebase (README.md), nothing is loaded.
-// Google gets the page someone is on, and that they started or finished something. It never gets a name, an answer, a score or a comment.
+// Analytics gets the page someone is on, and that they started or finished something. It never gets a name, an answer, a score or a comment.
 // In Europe, and where the browser asks not to be tracked, nothing is counted before the visitor says yes. Elsewhere they can say no at any
 // time. The page about privacy (#privacy) is here too, because the switch is on it.
 window.CK_STATS = api => {
@@ -40,8 +40,10 @@ function begin() {
   if (loaded) { tag('consent', 'update', { analytics_storage: 'granted' }); seen(); return; }
   loaded = true;
   tag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
-  tag('set', { page_location: address(now.p), page_title: now.t }); tag('js', new Date());
-  tag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 33696e3 });   // 390 days
+  // Google's script first runs with the settings it finds in Analytics, and then takes no notice of a config command on the page. What is set
+  // before it starts does count: no page view of its own next to the one from seen(), no ads, and a cookie for 390 days.
+  tag('set', { page_location: address(now.p), page_title: now.t, send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 33696e3 });
+  tag('js', new Date()); tag('config', id, { send_page_view: false });
   const s = document.createElement('script'); s.async = true; s.src = `${T.tag || 'https://www.googletagmanager.com/gtag/js'}?id=${id}`; document.head.append(s); seen();
 }
 function stop() {

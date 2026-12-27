@@ -103,7 +103,7 @@ Only the console can add an admin. The site itself can’t.
 
 `stats.js` counts visits with Google Analytics once it’s part of your Firebase project: Project settings, Integrations, Google Analytics. The site finds the number of your property by itself, so there’s nothing to paste. Visits from before that day can’t be counted. On your own computer nothing is counted.
 
-Visitors see a short notice. In Europe, and where the browser asks not to be tracked, they’re asked first, and nothing is loaded before they say yes. Everyone can change their mind on the privacy page. Google never gets names, email addresses, answers, scores or comments.
+Visitors see a short notice. In Europe, and where the browser asks not to be tracked, they’re asked first, and nothing is loaded before they say yes. Everyone can change their mind on the privacy page. Google Analytics never gets names, email addresses, answers, scores or comments.
 
 ## Your voice
 

@@ -401,6 +401,16 @@ LEARN.push({
 <li>Cost<ul><li>Fixed: rent, salaries, depreciation, marketing</li><li>Variable: materials, labour, logistics, commissions (or walk the value chain)</li></ul></li></ul></li></ul></div>
 <h3>Drive it</h3>
 <ol class="steps"><li>Quantify the drop and split it between revenue and cost.</li><li>Segment to isolate where it happens (product, region, channel).</li><li>Compare with the past and with competitors.</li><li>Find the cause: customer journey for volume, value chain for cost, PESTEL for external shocks.</li><li>Recommend levers matched to the cause, with numbers.</li></ol>
+<h3>When sales are flat</h3>
+<p>“Sales are flat, so it’s a cost problem” is a trap. Flat sales only mean that the rupees haven’t moved. Take a juice bar with sales of ₹10 lakh a month. Its fruit bill went from ₹4 lakh to ₹5 lakh, and that’s where ₹1 lakh of profit went. Four different stories fit those numbers:</p>
+<ul><li><b>Discount:</b> 20% off brings a quarter more buyers, and every extra glass needs fruit.</li><li><b>Mix:</b> half the customers switch to mango juice. It sells at the same price but needs ₹60 of fruit.</li><li><b>Dearer fruit:</b> the supplier raises the price by a quarter.</li><li><b>Waste:</b> a fifth of the fruit gets thrown away.</li></ul>
+<table class="t few"><tr><th>Story</th><th>Glasses</th><th>Price</th><th>Fruit a glass</th></tr>
+<tr><td>Before</td><td>10,000</td><td>₹100</td><td>₹40</td></tr>
+<tr><td>Discount</td><td>12,500</td><td>₹80</td><td>₹40</td></tr>
+<tr><td>Mix</td><td>10,000</td><td>₹100</td><td>₹50</td></tr>
+<tr><td>Dearer fruit</td><td>10,000</td><td>₹100</td><td>₹50</td></tr>
+<tr><td>Waste</td><td>10,000</td><td>₹100</td><td>₹50</td></tr></table>
+<p>A discount and a change in the mix start on the selling side, although they show up in the costs. So say: “Total costs are up. Before I call it a cost problem, I’d like to see units sold, the average price and the cost of a unit.” Units and price show a discount. If only the cost of a unit moved, ask one thing more: what people buy, what you pay for it, and how much is thrown away.</p>
 <h3>Usual suspects</h3>
 <p>Price war or discounting · mix shift to low-margin products · new competitor or substitute · lost distribution · quality or service failures · input cost spike · under-used capacity · regulation.</p>
 <div class="warn"><b>From IIM A’s key learnings:</b> don’t jump to costs before finishing the revenue story, and don’t list ten revenue streams. Prioritise the main one.</div>

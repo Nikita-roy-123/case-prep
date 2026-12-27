@@ -42,7 +42,7 @@ const FAIR_RULES = `WHAT NEVER COUNTS AGAINST THE CANDIDATE
 // Splits what the interviewer wrote into its private working and what it says out loud. Whatever shape the working comes back in, none of it may show.
 function readTurn(raw) {
   let say = String(raw ?? ''), work = '';
-  const end = /\[\[\s*END\s*\]\]/i.test(say);
+  const end = /\[\[\s*END\s*\]\]/i.test(say), off = /\[\[\s*OFF\s*\]\]/i.test(say);   // off: your last message had nothing to do with the case
   say = say.replace(/\[{1,2}\s*WORK\s*\]{1,2}[\s\S]*?\[{1,2}\s*\/\s*WORK\s*\]{1,2}/gi, m => { work += m; return ''; });
   // A closing tag without an opening one, or a verdict line without any tags: everything up to there is working.
   const shut = /^[\s\S]*\[{1,2}\s*\/\s*WORK\s*\]{1,2}/i.exec(say) || (!work && /^(?:[\s\S]*\n)?[^\w\n]*(?:\[{1,2}\s*WORK\s*\]{1,2}[^\n]*)?VERDICT\s*:\W*(?:[Rr]ight|[Ww]rong|[Uu]nclear|[Nn]one|RIGHT|WRONG|UNCLEAR|NONE)\b[^\n]*(?:\n|$)/.exec(say));
@@ -50,7 +50,7 @@ function readTurn(raw) {
   const open = say.search(/\[{1,2}\s*WORK\s*\]{1,2}/i);
   if (open >= 0) { work += say.slice(open); say = say.slice(0, open); }
   const all = [...work.matchAll(/VERDICT\W{0,6}(right|wrong|unclear|none)/gi)];
-  return { say: say.replace(/\[\[[^\]\n]{0,24}\]\]/g, '').replace(/^\s*\*{2,4}\s*/, m => /\*\*\*\*/.test(m) ? '' : m).trim(), verdict: all.length ? all[all.length - 1][1].toLowerCase() : '', end };
+  return { say: say.replace(/\[\[[^\]\n]{0,24}\]\]/g, '').replace(/^\s*\*{2,4}\s*/, m => /\*\*\*\*/.test(m) ? '' : m).trim(), verdict: all.length ? all[all.length - 1][1].toLowerCase() : '', end, off };
 }
 
 // Words that question, correct or steer you. A wide net: a needless match only costs one more check.

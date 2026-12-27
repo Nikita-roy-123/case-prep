@@ -69,6 +69,16 @@ u: Ask for the numbers level by level and follow the branch that changed most. W
 >: Profitability framework, Price volume mix, Cost drivers
 @: profitability
 
+# Flat sales, falling profit | flat sales falling profit, sales are flat but profit is falling, sales flat profit down, flat revenue falling profit, revenue is flat but profit fell, revenue flat profit down, flat sales, flat revenue, same revenue less profit, same sales less profit, same revenue lower profit, constant revenue lower profit, revenue is constant but profit falls, steady sales shrinking profit, steady sales falling profit, sales are steady but profit is falling, is it always a cost problem, is it a cost problem, cost problem or revenue problem, revenue side or cost side, does flat revenue mean a cost problem, does flat revenue mean costs went up, can a discount keep revenue the same, can the mix lower profit with the same revenue, can profit fall when revenue is the same, can profit fall if revenue is constant
+If sales in rupees are flat and profit falls, total costs have gone up. That’s where the loss shows, not what caused it.
+h: Discount: a lower price brings in more buyers. Sales stay the same, but there are more units to make or buy
+h: Mix: people move to products that earn less
+h: Costs themselves: a dearer input, more waste, higher rent or pay
+e: A juice bar sells 10,000 glasses at ₹100. With 20% off, it sells 12,500 at ₹80. Sales are ₹10 lakh both times, but at ₹40 of fruit a glass, the fruit bill goes from ₹4 lakh to ₹5 lakh.
+u: Say: “Total costs are up. Before I call it a cost problem, I’d like to see units sold, the average price and the cost of a unit.” If all three are the same, price and mix are out.
+>: Profit tree, Product mix, Price volume mix
+@: profitability
+
 # Profitability framework | profitability case, profitability, profit case, falling profits, declining profits, profit is falling, profits are down, how to approach a profitability case, profit decline, why are profits falling, improve profitability, increase profit, how to increase profits
 Find where the profit went, then why, then what to do.
 h: Clarify: how much, since when, only us or the whole industry?
@@ -453,7 +463,9 @@ The lessons, cases and drills were written for it, and their companies are made 
 
 # Live interview | how does the live interview work, how do live interviews work, how does the interview work, how does an interview work here, who is the interviewer, is the interviewer an ai, is the interviewer a real person, start an interview, how to start a live interview, voice interview, talk to the interviewer, mock interview here, interview with claude, new case, generate a case, how do i do a live interview, start a live interview, practise out loud, practice out loud
 Under Practice, choose “Live interview”, pick the kind of case and the level, and press start. You can talk or type, and the interviewer reacts to what you say.
+h: You start with your last match: what it earned, and the score and time that beat it
 h: The interviewer here is built into the page. It isn’t an AI, but it knows the case, checks your sums and listens for the points that matter
+h: It keeps you on the case. A remark that has nothing to do with it costs 3 points, unless you say that it was on topic
 h: You can also open the interview in your own Claude. It gives you a link at the end, and pressing it saves your scorecard here
 h: At the end you see your scorecard and a detailed result, and the recap stays under Progress
 >: Voice, Scorecard, CaseKraft
@@ -468,10 +480,11 @@ h: A headset in a quiet room gives the fewest wrong words
 
 # Your progress | my progress, progress, progress page, where is my progress, where can i see my progress, where are my results, my sessions, my past sessions, my past interviews, past interviews, where are my interviews, my old interviews, my history, where are my recaps
 Progress shows you against your last session, and everything you’ve finished.
+h: Your position on the road from Applicant to Partner, and your badges
 h: Your latest match: the points you earned and what you had to beat
 h: Session by session: every score, with its scorecard and recap
 h: Your strong and weak spots, with what to work on next
->: Points, Scorecard, How to practise
+>: Points, Your position, Badges
 @: #progress
 
 # Scorecard | score, my score, how is my score calculated, result, results, rating, where can i see my score, what does my score mean, what is a good score
@@ -480,12 +493,37 @@ In a written case you rate your own answers against a strong one, so be honest w
 >: What interviewers look for, Points, Quit and score
 @: #progress
 
-# Points | how do points work, how are points calculated, what are points, points and matches, match, matches, you versus you, me versus me, level up, speed points, more points, get more points, earn points, why did i lose the match
-You play against your own last session of the same kind.
+# Points | how do points work, how are points calculated, what are points, points and matches, speed points, more points, get more points, earn points, why did i lose the match, why did i lose, why are my points so low, does time count, does speed count, does the time matter, how much does time count, does the level count, does a harder case earn more
+Every session earns points and plays against your last one of the same kind.
 h: Good answers count most: your score out of 10, times 10
 h: A moderate case adds a quarter of that, a challenging one half
 h: Time you saved adds up to 15, but only from a score of 6 on, so rushing never pays
->: Scorecard, Quit and score
+>: The next match, Your position, Scorecard
+@: #progress
+
+# The next match | match, matches, next match, match screen, you versus you, me versus me, what is you versus you, what does you versus you mean, points to win, points to beat, how do i win here, how do i win a match, how do i win the match, how do i win the next match, versus myself, versus yourself, against myself, you vs you, me vs me, how do i beat my last match, beat my last match, beat my last score, beat my best score, beat my best, beat myself, beat my past self, how do i beat myself, what do i need to win, what does it take to win, which level should i choose, which level should i take, what level should i choose, what level should i take, which difficulty should i choose, change the level, choose the level
+Before a live interview you see your last match and what beats it: a score, a time, and how few hints.
+h: Reach all three and you win. A better score can make up for time or a hint
+h: The level starts where you were last time, and one higher after a 7 out of 10. You can change it, and the goal changes with it
+h: Once you have a few matches, you can also play against your best one
+h: The goal stays next to the clock or in the first lines of the interview
+>: Points, Your position, Live interview
+@: #interview
+
+# Your position | my position, the positions, positions here, position on the road, my level, my rank, level up, how do i level up, next level, move up, how do i move up, how do i reach the next level, how do i reach the next position, how do i get to the next position, roadmap here, roadmap on the home page, the road, the road on the home page, applicant to partner, from applicant to partner, how many points do i need, how many points do i need for the next level, points for the next level, points for associate, points for manager, points for partner, get promoted here, how do i get promoted here, how do i become a partner here, what are the levels, what are the positions, do i lose my position, can i lose my position, can i go down
+Your cases take you along a road of seven positions, from Applicant to Partner. What counts is the average of your last three cases, written or live.
+h: Intern from 40 points, Analyst from 60, Associate from 80, Manager from 100, Principal from 120, Partner from 140
+h: A case can take you one step up, and you never step down
+h: Harder cases earn more, so they take you further
+>: Points, The next match, Badges
+@: #progress
+
+# Badges | badge, my badges, how do i get badges, how do i get a badge, how do i earn badges, how do i earn a badge, which badges are there, what badges are there, all badges, stamps, achievements, trophies, hat-trick, hat trick, clean sweep, all-rounder, deep end, comeback badge
+There are twelve, and each one says what it takes. They’re under Progress, and the ring around an open one shows how close you are.
+h: Some are for matches, like winning three in a row
+h: Some are for a single case, like a score of 8 or five minutes to spare
+h: One is for practising five days in a row
+>: Your position, The next match, Points
 @: #progress
 
 # Written cases | how do the written cases work, how do written cases work, how does a written case work, where are the cases, where do i find cases, where can i find cases, play a case, how do i play a case, cases to play, how many cases are there, more cases, case list, completed cases, mark as completed, read a case, new cases
@@ -521,13 +559,30 @@ h: “Delete my account” is on the same page and removes everything in it
 >: Privacy, Scorecard
 @: #account
 
-# Privacy | is my data safe, my data, what do you store, what data do you store, is my voice recorded, do you record my voice, record my voice, are you recording me, who can see my answers, who can see my progress, data protection, is my chat saved, are my answers saved
+# Discussion | comment, comments, comment section, write a comment, how do i comment, where can i comment, how to comment, discuss, discuss with others, other students, talk to other students, community, forum, reply to a comment, answer a comment, who can see my comments, who sees my comments, delete my comment, delete a comment, change my comment, edit my comment, report a comment, change my name in the comments
+Everyone can read the comments, and you can write some once you’ve signed in. They’re at the end of every lesson and every written case, and under “Discuss” in the menu.
+h: You choose the name that others see, so a nickname is enough
+h: “Answer” under a comment starts a discussion there
+h: You can delete your own comments. To change one, delete it and write it again
+h: “Report” hides a comment for you and tells the person who runs the site
+>: Feedback, Your account, Privacy
+@: #talk
+
+# Feedback | give feedback, how do i give feedback, where can i give feedback, send feedback, report a bug, report a mistake, i found a mistake, i found an error, something is broken, something doesn't work, suggest a feature, contact, contact you, talk to the owner, complain
+Press “Give feedback” at the bottom of any page. Only the person who runs CaseKraft reads it, and you don’t need an account.
+h: Say what works, what doesn’t, and what’s missing
+h: Leave your email only if you’d like an answer
+>: Discussion
+@: #feedback
+
+# Privacy | is my data safe, my data, what do you store, what data do you store, is my voice recorded, do you record my voice, record my voice, are you recording me, who can see my answers, who can see my progress, data protection, is my chat saved, are my answers saved, do you count visits, are my visits counted, do you track me, tracking, cookies, do you use cookies, google analytics, analytics, stop counting my visits
 Sound is never recorded here. Your browser turns your voice into text, usually with an online service of its maker, and only the text is kept.
 h: Without an account your answers and scores stay in this browser
 h: With one they’re stored with Google Firebase. Other visitors can’t see them, the person who runs the site could
 h: You can delete the account and everything in it at any time
->: Your account, Voice
-@: #account
+h: Visits are counted with Google Analytics, without your name, your email or your answers. You can switch that off on the privacy page
+>: Your account, Voice, Discussion
+@: #privacy
 
 # Time plan of a case | how long does a case take, how long is a case, how long is a case interview, how long should i take for the structure, how long for the structure, how long should my structure take, time for the structure, how much time for each part, time management in a case, time management, manage my time, managing time, run out of time, running out of time, how long should the recommendation be, how long should a structure take, how long should each part take
 Most cases last 20 to 40 minutes, and each part has its usual share.

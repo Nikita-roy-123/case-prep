@@ -1,8 +1,8 @@
 // CaseKraft written cases: the list. Each one has its text in the play-….js file of its type, which loads a moment after the page.
-// answers is how many times it is the student’s turn. lesson: show this case on that lesson (otherwise on lessons with the same topic).
+// answers is how many times it is the student’s turn. v goes up when a case is rewritten, so that older sessions keep what belongs to them. lesson: show this case on that lesson (otherwise on lessons with the same topic).
 window.MOCKS = [
   { id: "bakery", topic: "profitability", title: "Shrinking profits at a Pune bakery chain", difficulty: "Easy", style: "Candidate-led", industry: "Restaurants and food delivery", minutes: 20, answers: 8 },
-  { id: "florist", topic: "profitability", title: "A florist that throws away its profit", difficulty: "Easy", style: "Candidate-led", industry: "Retail", minutes: 20, answers: 6 },
+  { id: "florist", topic: "profitability", title: "A florist with steady sales and shrinking profit", difficulty: "Easy", style: "Candidate-led", industry: "Retail", minutes: 20, answers: 7, v: 2 },
   { id: "furniture", topic: "profitability", title: "A furniture shop’s never-ending sale", difficulty: "Easy", style: "Interviewer-led", industry: "Retail", minutes: 20, answers: 5 },
   { id: "schoolbus", topic: "profitability", title: "A school bus company with too many empty seats", difficulty: "Easy", style: "Candidate-led", industry: "Logistics", minutes: 20, answers: 6 },
   { id: "shoes", topic: "profitability", title: "An online shoe shop buried in returns", difficulty: "Easy", style: "Candidate-led", industry: "E-commerce", minutes: 20, answers: 6 },

@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@78..100,500..800&family=Kalam:wght@400;700&family=Public+Sans:wght@400..750&display=swap">
-<link rel="stylesheet" href="style.css?v=1227a">
+<link rel="stylesheet" href="style.css?v=1227b">
 </head>
 <body>
 <a class="skip" href="#main" data-act="skip">Skip to the content</a>
@@ -32,10 +32,12 @@
     <a href="#practice" data-v="practice">Practice</a>
     <a href="#casebooks" data-v="casebooks">Casebooks</a>
     <a href="#progress" data-v="progress">Progress</a>
+    <a href="#talk" data-v="talk">Discuss</a>
   </nav>
   <span class="pill" id="store-pill" title="Where your progress is saved"><b></b><span>Loading your progress…</span></span>
   <a class="mel hide" id="me-link" href="#account" data-v="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.4 3.8-6.6 8-6.6s7.4 2.2 8 6.6" stroke-linecap="round"/></svg><span>Sign in</span></a>
 </claude-header>
+<div id="counts" class="counts hide" role="region" aria-label="Counting visits"></div>
 
 <main id="main" tabindex="-1">
   <section id="v-home" class="view hide"></section>
@@ -55,10 +57,12 @@
   <section id="v-practice" class="view hide">
     <div id="practice-setup" class="page">
       <div class="crumb"><a href="#practice">← Practice</a></div>
-      <h1>Set up a live interview</h1>
+      <h1 id="setup-h">Set up a live interview</h1>
       <p class="lead" id="bank-line" style="max-width:44em"></p>
       <div id="resume-banner" class="banner hide"></div>
       <div id="ai-banner" class="banner hide"></div>
+      <section id="match" aria-label="Your next match"></section>
+      <h2 id="case-h" tabindex="-1">Choose the case</h2>
       <div id="reco" class="reco hide"></div>
       <div class="topics" id="topic-grid" role="group" aria-label="Topic"></div>
       <div class="ctl">
@@ -66,7 +70,6 @@
           <button type="button" data-mode="case" aria-pressed="true">Case interview</button>
           <button type="button" data-mode="drill" aria-pressed="false">Spoken quiz</button>
         </div>
-        <label class="f">Level<select id="f-diff"><option value="">Any</option><option>Easy</option><option>Moderate</option><option>Challenging</option></select></label>
         <label class="f">Industry<select id="f-ind"><option value="">Any industry</option></select></label>
         <label class="f">Like the cases of<select id="f-school"><option value="">Any school</option></select></label>
         <label class="f">Style<select id="f-style"><option value="">Mixed</option><option value="candidate">Candidate-led</option><option value="interviewer">Interviewer-led, like McKinsey</option></select></label>
@@ -149,6 +152,9 @@
   <section id="v-score" class="view hide"><article class="page" id="score"></article></section>
   <section id="v-recap" class="view hide"><article class="page read" id="recap"></article></section>
   <section id="v-account" class="view hide"><div class="page" id="acct"></div></section>
+  <section id="v-talk" class="view hide"><div class="page" id="talkp"></div></section>
+  <section id="v-inbox" class="view hide"><div class="page read" id="inbox"></div></section>
+  <section id="v-privacy" class="view hide"><div class="page read" id="priv"></div></section>
 </main>
 
 <footer class="foot">
@@ -163,10 +169,12 @@
       <li><a href="#maths">Maths sprint</a></li><li><a href="#guesstimates">Guesstimates</a></li>
       <li><a href="#casebooks">Casebooks</a></li><li><a href="#find-a-case">Case finder</a></li>
       <li><a href="#progress">Your progress</a></li><li class="pub"><a href="#own-claude">Use your own Claude</a></li>
+      <li><a href="#talk">Discussion</a></li><li><a href="#feedback" data-act="feedback">Give feedback</a></li>
     </ul>
     <div>
       <p>The lessons, cases and drills were written for this site, and their companies are made up. Where an idea comes from a consulting club’s casebook, the lesson says so. The casebooks belong to the clubs that wrote them: this site links to them and copies none of their text.</p>
       <p>CaseKraft is independent. No school or firm named here runs it or has approved it.</p>
+      <p><a href="#privacy">What CaseKraft keeps</a></p>
     </div>
   </div>
 </footer>
@@ -185,26 +193,30 @@
 <div id="dlg" class="dlg hide" role="dialog" aria-modal="true" aria-label="Message"><div class="in" id="dlg-box"></div></div>
 <noscript><p style="padding:24px 16px">CaseKraft needs JavaScript for its lessons, cases and drills. Please turn it on and reload the page.</p></noscript>
 
-<script src="config.js?v=1227a"></script>
-<script src="learn.js?v=1227a"></script>
-<script src="mocks.js?v=1227a"></script>
-<script src="cues.js?v=1227a"></script>
-<script src="drills.js?v=1227a"></script>
-<script src="books.js?v=1227a"></script>
-<script src="cases.js?v=1227a"></script>
-<script src="gen.js?v=1227a"></script>
-<script src="gen-entry-pricing.js?v=1227a"></script>
-<script src="gen-growth-deals.js?v=1227a"></script>
-<script src="gen-ops-estimates.js?v=1227a"></script>
-<script src="sim.js?v=1227a"></script>
-<script src="hear.js?v=1227a"></script>
-<script src="voice.js?v=1227a"></script>
-<script src="fair.js?v=1227a"></script>
-<script src="own.js?v=1227a"></script>
-<script src="account.js?v=1227a"></script>
-<script src="versus.js?v=1227a"></script>
-<script src="views.js?v=1227a"></script>
-<script src="chat.js?v=1227a"></script>
-<script src="app.js?v=1227a"></script>
+<script src="config.js?v=1227b"></script>
+<script src="learn.js?v=1227b"></script>
+<script src="mocks.js?v=1227b"></script>
+<script src="cues.js?v=1227b"></script>
+<script src="drills.js?v=1227b"></script>
+<script src="books.js?v=1227b"></script>
+<script src="cases.js?v=1227b"></script>
+<script src="gen.js?v=1227b"></script>
+<script src="gen-entry-pricing.js?v=1227b"></script>
+<script src="gen-growth-deals.js?v=1227b"></script>
+<script src="gen-ops-estimates.js?v=1227b"></script>
+<script src="steer.js?v=1227b"></script>
+<script src="sim.js?v=1227b"></script>
+<script src="hear.js?v=1227b"></script>
+<script src="voice.js?v=1227b"></script>
+<script src="fair.js?v=1227b"></script>
+<script src="own.js?v=1227b"></script>
+<script src="account.js?v=1227b"></script>
+<script src="talk.js?v=1227b"></script>
+<script src="stats.js?v=1227b"></script>
+<script src="badges.js?v=1227b"></script>
+<script src="versus.js?v=1227b"></script>
+<script src="views.js?v=1227b"></script>
+<script src="chat.js?v=1227b"></script>
+<script src="app.js?v=1227b"></script>
 </body>
 </html>

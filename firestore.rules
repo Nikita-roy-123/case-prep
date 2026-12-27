@@ -1,9 +1,76 @@
 rules_version = '2';
+// Who may read and write what in the database of CaseKraft. Paste all of this on the Rules tab of Firestore, and publish it.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    // Who runs the site. You add yourself by hand: collection "admins", and a document whose id is your user UID (README.md).
+    function admin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isText(value, least, most) {
+      return value is string && value.size() >= least && value.size() <= most;
+    }
+
     // Everyone has a corner of their own. Only the person who is signed in to an account can read it or write to it.
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+    }
+
+    // The discussion. Everyone can read it. People who are signed in can write, and nobody can change a comment afterwards.
+    match /comments/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 200;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['uid', 'name', 'text', 'page', 're', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'page', 're', 'at', 'own'])
+        && request.resource.data.uid == request.auth.uid
+        && isText(request.resource.data.name, 1, 40)
+        && isText(request.resource.data.text, 1, 2000)
+        && isText(request.resource.data.page, 1, 60)
+        && request.resource.data.page.matches('[a-z0-9-]+')
+        && isText(request.resource.data.re, 0, 40)
+        && request.resource.data.at == request.time
+        && (!request.resource.data.keys().hasAny(['own']) || (request.resource.data.own == true && admin()))
+        && getAfter(/databases/$(database)/documents/turns/$(request.auth.uid)).data.at == request.time;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || admin());
+    }
+
+    // When somebody last wrote a comment. A comment only goes through together with a new turn, and a turn takes ten seconds.
+    match /turns/{uid} {
+      function mine() {
+        return signedIn() && request.auth.uid == uid;
+      }
+      function now() {
+        return request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+      function rested() {
+        return request.time.toMillis() > resource.data.at.toMillis() + 10000;
+      }
+      allow get: if mine();
+      allow create: if mine() && now();
+      allow update: if mine() && now() && rested();
+      allow delete: if mine() && rested();
+    }
+
+    // Feedback and reported comments. Everyone can send some, and only the person who runs the site can read it.
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasAll(['kind', 'text', 'stars', 'page', 'mail', 'about', 'at'])
+        && request.resource.data.keys().hasOnly(['kind', 'text', 'stars', 'page', 'mail', 'about', 'at'])
+        && request.resource.data.kind in ['feedback', 'report']
+        && isText(request.resource.data.text, 0, 3000)
+        && request.resource.data.stars is int && request.resource.data.stars >= 0 && request.resource.data.stars <= 5
+        && isText(request.resource.data.page, 0, 80)
+        && isText(request.resource.data.mail, 0, 120)
+        && isText(request.resource.data.about, 0, 40)
+        && request.resource.data.at == request.time;
+      allow read, delete: if admin();
     }
   }
 }

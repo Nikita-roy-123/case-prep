@@ -129,8 +129,9 @@ function home() {
     <h1>Get good at case interviews</h1>
     <p>Live interviews you do out loud, with a new case each time. ${MOCKS.length} cases to play, short lessons, drills for every day, and the casebooks of ${SCHOOLS.length} top business schools.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}">${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
-    ${started ? `<p style="font-size:16px;margin:14px 0 0">Next: ${esc(next.t.text)}</p>` : ''}${Store.sessions.length ? `<p style="font-size:16px;margin:${started ? 4 : 14}px 0 0">${esc(api.Versus.short())} <a href="#progress">See your progress</a></p>` : ''}
+    ${started ? `<p style="font-size:16px;margin:14px 0 0">Next: ${esc(next.t.text)}</p>` : ''}${Store.sessions.length ? `<p style="font-size:16px;margin:${started ? 4 : 14}px 0 0">${esc(api.Versus.short('home'))} <a href="#progress">See your progress</a></p>` : ''}
   </div><div class="sheetbox">${CLIP}<div class="sheet" id="hero-sheet">${heroHtml()}</div>${PEN}</div></div></div>
+  <div class="band climb"><div class="wrap">${api.Versus.climb()}</div></div>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>14 days, from first lesson to full interviews</h2><p>Two or three hours a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
   <div class="band blue"><div class="wrap"><div class="headrow"><div><h2>Today’s set</h2><p>One of each, about 25 minutes. It changes every day.</p></div></div>
   <ul class="today">${set.map(([href, k, t, ok]) => `<li><a href="${esc(href)}"><span>${k}</span><b>${esc(t)}</b><span class="tk">${ok ? 'Done ✓' : 'Start'}</span></a></li>`).join('')}</ul></div></div>
@@ -142,7 +143,7 @@ function home() {
 /* ------------------------------------------------------------------ practice */
 const H = { topic: '', level: '', hide: false };
 // The address names the type you’re looking at, so that a reload or a saved link brings you back to it.
-const nameTab = () => { try { history.replaceState(history.state, '', '#practice' + (H.topic ? '-' + H.topic : '')); } catch { /* only the address stays as it was */ } };
+const nameTab = () => { try { api.swapHash('#practice' + (H.topic ? '-' + H.topic : '')); } catch { /* only the address stays as it was */ } };
 const MINI = '<svg width="92" height="44" viewBox="0 0 92 44" aria-hidden="true"><path d="M3 2v39h87" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 40V25M31 40V18M48 40V12M65 40V21M82 40V31" stroke="currentColor" stroke-width="8"/></svg>';
 function hub(topic, back) {
   if (topic) { if (topic !== H.topic || !back) H.level = ''; H.topic = topic; }
@@ -153,8 +154,8 @@ function hub(topic, back) {
   $('#hub').innerHTML = `<h1>Practice</h1>
   <div class="hub"><div class="live"><h2>Live interview</h2>
     <p>The interviewer speaks and you answer out loud, or you both type. ${own ? 'Every case is new' : 'Claude writes a new case each time'}, of a kind that comes up in the casebooks of ${BOOK_SCHOOLS.size} top schools. It answers only what you ask, checks your sums, and gives you a scorecard and a recap at the end.</p>
-    <div class="talk" aria-hidden="true"><span class="i">Profit fell 25% this year, but the number of members didn’t. Where would you start?</span><span class="c">Is it all 40 gyms, or only some of them?</span><span class="i">Good question. It’s the 12 newest ones.</span></div>
-    <div class="row">${live ? '<a class="btn primary" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn primary" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn" href="#interview">Set up a new one</a>` : `<a class="btn primary" href="#interview">Set up an interview</a>`}${Own.on ? '<a class="btn" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
+    <div class="chatpic" aria-hidden="true"><span class="i">Profit fell 25% this year, but the number of members didn’t. Where would you start?</span><span class="c">Is it all 40 gyms, or only some of them?</span><span class="i">Good question. It’s the 12 newest ones.</span></div>${api.Versus.tobeat()}
+    <div class="row">${live ? '<a class="btn primary" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn primary" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn" href="#interview">Set up a new one</a>` : `<a class="btn primary" href="#interview">${api.Versus.rival() ? 'Play the next match' : 'Set up an interview'}</a>`}${Own.on ? '<a class="btn" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
   <div class="tiles">
     <a class="tile" href="#maths"><b>Maths sprint</b><span>${best ? `Ten questions. Your best is ${best.drill?.correct ?? '–'} right.` : 'Ten questions, no calculator.'}</span><div class="pic">15% of ₹2,400 crore = ?</div></a>
     <a class="tile" href="#guesstimates"><b>Guesstimates</b><span>${nG ? `${nG} of ${GUESS.length} done.` : 'Work it out, then compare with ours.'}</span><div class="pic">How many balls fit in an auto-rickshaw?</div></a>
@@ -188,7 +189,7 @@ function hubList() {
   const part = LS.get('ck.play', {}), count = ms => ms.filter(m => completed(m.id)).length, fits = (H.topic ? casesOf(H.topic) : MOCKS).filter(m => !H.level || m.difficulty === H.level), ready = count(fits);
   $('#hub-n').innerHTML = `<span role="status"><b>${ready} of ${fits.length}</b> completed</span>${ready || H.hide ? `<label class="tick2"><input type="checkbox" id="hub-hide"${H.hide ? ' checked' : ''}>Hide completed</label>` : ''}`;
   const row = m => {
-    const on = completed(m.id), b = bestPlay(m.id), t = part[m.id]?.turns || [], all = m.answers; let stop; const left = t.length && t.length === all && t[all - 1].r == null;
+    const on = completed(m.id), b = bestPlay(m.id), t = api.openPlay(m, part)?.turns || [], all = m.answers; let stop; const left = t.length && t.length === all && t[all - 1].r == null;
     const how = t.length ? `<span class="part">${left ? 'Rate your last answer to finish it' : `${t.length} of ${all} answers given`}</span>` : !on && (stop = api.stoppedPlay(m.id)) ? `<a class="part" href="#score-${esc(stop.id)}">Stopped after ${stop.part?.[0] || 1} of ${stop.part?.[1] || all}, ${fmt1(stop.overall)} out of 10</a>` : '';
     return `<li class="crow${on ? ' did' : ''}"><button class="box" type="button" data-act="case-done" data-id="${esc(m.id)}" aria-pressed="${on}" aria-label="Completed: ${esc(m.title)}"></button><div class="t1"><a class="t" href="#play-${esc(m.id)}">${esc(m.title)}</a>${on ? (b ? `<a class="cmp" href="#score-${esc(b.id)}">${esc(completedText(m.id))}</a>` : `<span class="cmp">${esc(completedText(m.id))}</span>`) : ''}${how}</div><span class="ms">${H.topic ? '' : `<span>${esc(m.difficulty)}</span>`}<span>${m.minutes} min</span><span>${esc(m.industry)}</span></span><span class="acts"><a href="#play-${esc(m.id)}"${on && !t.length ? ` data-act="play-again" data-id="${esc(m.id)}"` : ''} aria-label="${t.length ? 'Go on with' : on ? 'Play again:' : 'Play'} ${esc(m.title)}">${t.length ? 'Go on' : on ? 'Play again' : 'Play'}</a><a class="rd" href="#mock-${esc(m.id)}" aria-label="Read ${esc(m.title)}">Read</a></span></li>`;
   };
@@ -206,7 +207,7 @@ function hubList() {
 let P = null, playClock = null, playLast = 0;
 const canTalk = () => !!(VO.mouth || DICT.d), talks = () => !!VO.set.talk && canTalk();
 function play(id) {
-  const m = MOCK[id], saved = LS.get('ck.play', {})[id] || {};
+  const m = MOCK[id], past = LS.get('ck.play', {})[id], saved = api.openPlay(m) || {}, anew = !!past?.turns?.length && !saved.turns;
   if (!m.flow && P) { leavePlay(); P = null; }   // the case you had open is saved before this one takes its place
   if (!caseHere(id, $('#v-play'))) return;
   if (P?.id !== id) P = { id, m, cues: CUES[id] || [], turns: saved.turns || [], sec: saved.sec || 0, rest: saved.rest || 0, scratch: saved.scratch || '', draft: saved.draft || '', at: saved.at || Date.now(), over: null };
@@ -214,7 +215,7 @@ function play(id) {
   <div class="chat" id="pchat" role="log" aria-live="polite" aria-label="Interview" tabindex="0"></div><div class="ivside" id="pfoot"></div></div>`;
   playLast = Date.now(); api.keepEnd($('#pchat')); Object.assign(P, { pos: 0, k: 0, n: 0, shown: [], say: [{ t: m.prompt, at: 'p' }], last: [], v: 'yours', read: false });
   for (const e of ['wheel', 'touchmove']) $('#pchat').addEventListener(e, () => { if (P) P.hand = 1; }, { passive: true });
-  $('#pchat').innerHTML = `<div class="msg sys">${m.topic === 'guesstimate' ? 'You’ll get a question to estimate.' : 'You’re the candidate.'} Answer first, then compare. ${P.quit ? 'You stopped this one early.' : P.over ? 'You’ve finished this one.' : P.turns.length ? 'You’re back where you left off.' : completed(id) ? `You’ve done this one before: ${completedText(id).replace(/^C/, 'c')}.` : ''}</div>` + bubble('i', 'Interviewer', m.prompt, 'p');
+  $('#pchat').innerHTML = `<div class="msg sys">${m.topic === 'guesstimate' ? 'You’ll get a question to estimate.' : 'You’re the candidate.'} Answer first, then compare. ${P.quit ? 'You stopped this one early.' : P.over ? 'You’ve finished this one.' : P.turns.length ? 'You’re back where you left off.' : anew ? 'We’ve rewritten this case since you started it, so it begins again.' : completed(id) ? `You’ve done this one before: ${completedText(id).replace(/^C/, 'c')}.` : ''}</div>` + bubble('i', 'Interviewer', m.prompt, 'p');
   walk();
   clearInterval(playClock); playClock = setInterval(tickPlay, 1000); tickPlay();
   const c = $('#pchat'); c.scrollTop = P.turns.length ? c.scrollHeight : 0;
@@ -228,7 +229,7 @@ function tickPlay() {
 function savePlay() {
   const all = LS.get('ck.play', {});
   if (P.over || !(P.turns.length || P.draft || P.scratch)) delete all[P.id];
-  else all[P.id] = { turns: P.turns, sec: Math.round(P.sec), rest: Math.round(P.rest), scratch: P.scratch, draft: P.draft, at: P.at };
+  else all[P.id] = { turns: P.turns, sec: Math.round(P.sec), rest: Math.round(P.rest), scratch: P.scratch, draft: P.draft, at: P.at, ...(P.m.v ? { v: P.m.v } : {}) };
   LS.set('ck.play', all);
 }
 function leavePlay() {
@@ -381,7 +382,7 @@ async function answerTurn(skip) {
     if (!t && !ch) { tell('Say or write a few words first, or choose “Just show me”.'); pState('yours'); if (!talks()) $('#cue-a').focus(); return; }
   }
   const v = ch ? asAsked(n, ch) : 0, turn = skip ? { t: '', skip: 1 } : { t: t.slice(0, 2500), ...(ch ? { n: v, ok: right(v, ch) ? 1 : 0 } : {}) };
-  P.turns.push(turn); savePlay();
+  P.turns.push(turn); savePlay(); if (P.turns.length === 1) api.count('case_start', { kind: P.m.topic, level: P.m.difficulty });
   const text = P.m.flow[P.pos][1];
   P.shown.push(['Student', skip ? '(asked to see the answer)' : t + (ch ? ` [${n}]` : '')], ['Strong answer', text]);
   P.pan = 'rate'; P.hand = 0; askRate(); say(turnHtml(turn, cue, text)); readAloud(strongLines(turn, cue, text));
@@ -415,7 +416,7 @@ async function quitPlay() {
 }
 function finishPlay(from) {
   const first = !P.over, n = P.turns.length; let saved; P.pan = 'over'; $('#p-quit')?.classList.add('hide');
-  if (first) { const rec = playRecord(); P.over = rec.id; savePlay(); saved = saveSession(rec); }
+  if (first) { const rec = playRecord(); P.over = rec.id; savePlay(); saved = saveSession(rec); api.count(P.quit ? 'case_stopped' : 'case_finish', { kind: P.m.topic, level: P.m.difficulty }); }
   $('#pchat').insertAdjacentHTML('beforeend', '<div class="msg sys over">End of interview</div>');
   $('#pfoot').innerHTML = `<section class="over2" aria-label="The interview is over"><h2 tabindex="-1">End of interview</h2><p>${P.quit ? `You stopped after ${plural(n, 'answer')}` : `That was ${plural(n, 'answer')}`} in ${durLabel(P.sec)}. The whole conversation stays here, so scroll up if you want to read it again.</p><p class="state" role="status"><span class="ok">✓</span>Your scorecard is ready.</p><div id="play-vs"></div>
   <div class="row"><a class="btn primary" href="#score-${esc(P.over)}">See my scorecard and detailed result</a><a class="btn" href="#recap-${esc(P.over)}">Recap</a>${P.quit ? '<button class="btn ghost" type="button" data-act="play-on">Go on with the case</button>' : `<a class="btn ghost" href="#play-${esc(P.id)}" data-act="play-again" data-id="${esc(P.id)}">Play it again</a>`}</div></section>`;
@@ -442,7 +443,7 @@ function playRecord() {
   const low = [...rows].filter(x => x.r <= 3).sort((a, b) => a.r - b.r), other = nextCase(m, overall), up = other && LEVELS.indexOf(other.difficulty) > LEVELS.indexOf(m.difficulty);
   return {
     kind: 'session', v: 1, id: newId(), date: dayKey(end), startedAt: end - Math.round((P.sec + P.rest) * 1000), endedAt: end, durationSec: Math.round(P.sec), extraSec: Math.round(P.rest),
-    mode: 'play', topic: m.topic, caseId: m.id, caseTitle: m.title, caseSrc: '', difficulty: m.difficulty, firm: '', hints: 0, ...(early ? { early: 1, part: [rows.length, all.length] } : {}), scores, overall,
+    mode: 'play', topic: m.topic, caseId: m.id, caseTitle: m.title, caseSrc: '', difficulty: m.difficulty, firm: '', hints: 0, ...(m.v ? { cv: m.v } : {}), ...(early ? { early: 1, part: [rows.length, all.length] } : {}), scores, overall,
     verdict: early ? 'Stopped early' : overall >= 8.5 ? 'Strong' : overall >= 7 ? 'Solid' : overall >= 5 ? 'Getting there' : 'Worth another go',
     summary: [early ? `You answered ${rows.length} of ${all.length} questions, and this score covers only ${rows.length === 1 ? 'that one' : 'those'}.` : '', 'These are your own ratings against a strong answer.', nums.length ? `You got ${nums.filter(x => x.ok).length} of ${plural(nums.length, 'number')} right.` : '', skips ? `You went straight to the answer ${skips === 1 ? 'once' : skips + ' times'}.` : ''].filter(Boolean).join(' '),
     strengths: [...rows].filter(x => x.r >= 4).sort((a, b) => b.r - a.r).slice(0, 3).map(line),
@@ -666,7 +667,7 @@ function nextMaths() {
     nextDrill: ok >= 9 ? 'Do the next one faster. Two minutes for ten questions is a good target.' : 'Do another sprint tomorrow. Five minutes a day works better than an hour a week.', drill: { correct: ok, total: 10 }, brief: null, scratch: '',
     transcript: D.qs.flatMap((q, i) => [{ r: 'i', t: q.q }, { r: 'c', t: D.ans[i].n == null ? 'Passed' : withUnit(n0(D.ans[i].n), q.u), ok: D.ans[i].ok ? 1 : 0 }]), answerNotes: D.qs.map((q, i) => ({ i: i * 2 + 1, note: q.how + '.' })), noteLabel: 'How to get there'
   };
-  D.rec = rec.id; saveSession(rec); drawMaths('#m-end');
+  D.rec = rec.id; saveSession(rec); api.count('maths_finish'); drawMaths('#m-end');
 }
 
 /* ------------------------------------------------------------------ casebooks */
@@ -770,7 +771,7 @@ const acts = {
   'find-pick'() { const cs = found(), rest = cs.filter(c => !done(caseKey(c)) && c !== F.pick), a = rest.length ? rest : cs; F.pick = a[Math.floor(Math.random() * a.length)] || null; finderList(); $('#picked')?.focus({ preventScroll: true }); },
   'find-clear'() { openFinder({}); $('#f-type').focus(); }
 };
-function finishGuess() { D.step = 2; keep('done', 'g-' + D.item.id, 1); drawGuess('#pick-h'); }
+function finishGuess() { D.step = 2; keep('done', 'g-' + D.item.id, 1); api.count('guess_finish'); drawGuess('#pick-h'); }
 document.addEventListener('submit', e => {
   const f = { cue: () => answerTurn(false), calc: () => { const n = toNum($('#calc-n').value); if (!isFinite(n)) { $('#calc-msg').textContent = 'Enter a number.'; return; } D.calc = n; drawExhibit('#calc-out'); }, 'm-form': () => { const n = toNum($('#m-n').value); if (!isFinite(n)) { $('#m-msg').textContent = 'Enter a number, or pass.'; return; } answerMaths(n); } }[e.target.id];
   if (f) { e.preventDefault(); f(); }
@@ -831,7 +832,7 @@ function context(v) {
   if (v === 'books') return { title: 'Casebooks', text: 'The page lists casebooks from top business schools:\n' + SCHOOLS.map(s => `${s.n}: ${s.b.map(e => `${e.e} (${e.s === 'm' ? 'members only' : e.s === 'x' ? 'no public copy' : e.h}) ${e.t || ''}`).join('; ')}`).join('\n').slice(0, 9000), ask: ['Which three casebooks should I start with?', 'How should I use a casebook with a partner?'],
     page: { kind: 'books', free: SCHOOLS.flatMap(s => s.b.filter(e => e.u && /[oh]/.test(e.s) && !e.q && !/page/i.test(e.e)).slice(0, 1).map(e => `${s.n}, ${e.e} (${e.h})`)).slice(0, 3) } };
   if (v === 'finder') { const cs = found(); return { title: 'Case finder', text: `The page lists ${cs.length} cases from 12 Indian casebooks that match the student’s filters. The first ones:\n${cs.slice(0, 60).map(c => [c[0], TOPIC[c[1]].name, LEVEL[c[3]] || '', c[4]].filter(Boolean).join(' | ')).join('\n')}`, ask: ['Which of these should I do first?', 'What do BCG cases usually look like?'], page: { kind: 'finder' } }; }
-  if (v === 'progress' && Store.sessions.length) { const won = Object.fromEntries(api.Versus.matches().map(m => [m.id, `, ${m.all} points${m.prev ? ` (${{ won: 'won', lost: 'lost', draw: 'drew' }[m.res]} against ${m.prev.all})` : ' (first of its kind)'}`])); return { title: 'Your progress', text: 'The page is a game: each session earns points and is a match against the student’s last session of the same kind (live interview, written case, maths sprint or spoken quiz).\n' + api.Versus.summary() + '\nThe student’s last sessions:\n' + Store.sessions.slice(-12).map(s => `${s.date} ${s.caseTitle} (${TOPIC[s.topic]?.name || ''}, ${s.mode}): ${s.overall == null ? 'not scored' : fmt1(s.overall) + ' out of 10'}${won[s.id] || ''}${s.scores ? '; ' + SKILLS.map(k => k.name + ' ' + (s.scores[k.id] ?? 'n/a')).join(', ') : ''}${s.improvements?.length ? '; to fix: ' + s.improvements[0] : ''}`).join('\n').slice(0, 9000), ask: ['What should I work on this week?', 'How do I beat my last score?', 'Am I ready for a real interview?'], page: { kind: 'progress', ...api.weakest() } }; }
+  if (v === 'progress' && Store.sessions.length) { const won = Object.fromEntries(api.Versus.matches().map(m => [m.id, `, ${m.all} points${m.prev ? ` (${{ won: 'won', lost: 'lost', draw: 'drew' }[m.res]} against ${m.prev.all})` : ' (first of its kind)'}`])); return { title: 'Your progress', text: 'The page is a game: each session earns points and is a match against the student’s last session of the same kind (live interview, written case, maths sprint or spoken quiz).\n' + api.Versus.summary() + '\nThe student’s last sessions:\n' + Store.sessions.slice(-12).map(s => `${s.date} ${s.caseTitle} (${TOPIC[s.topic]?.name || ''}, ${s.mode}): ${s.overall == null ? 'not scored' : fmt1(s.overall) + ' out of 10'}${won[s.id] || ''}${s.scores ? '; ' + SKILLS.map(k => k.name + ' ' + (s.scores[k.id] ?? 'n/a')).join(', ') : ''}${s.improvements?.length ? '; to fix: ' + s.improvements[0] : ''}`).join('\n').slice(0, 9000), ask: ['What should I work on this week?', 'How do I beat my last match?', 'Am I ready for a real interview?'], page: { kind: 'progress', goal: api.Versus.told({}), ...api.weakest() } }; }
   return null;
 }
 

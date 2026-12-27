@@ -154,7 +154,7 @@ async function send(t) {
   if (AI.state === 'unknown') await AI.ready;
   if (!cur) cur = { id: newId(), at: Date.now(), msgs: [] };
   text.value = ''; quote = ''; cur.msgs = cur.msgs.filter(x => x.r !== 'e'); cur.msgs.push(m);
-  save(); if (off()) reply(pc); else answer(pc);
+  save(); api.count('doubt_asked'); if (off()) reply(pc); else answer(pc);
 }
 // The tutor’s answer. It gets the question, the line it’s about, where the conversation stands, and the page that is open.
 async function reply(pc = pageContext()) {

@@ -49,14 +49,21 @@ function go(a, e) {
   const { p, ready } = aim(a), copied = copyNow(p.full, a), say = a.closest('.ownp')?.querySelector('[data-own-say]'), win = plainPress(e) && pop(a.href); if (win) e.preventDefault();
   if (say && (ready || copied)) say.textContent = told(ready, copied, p, win);
   if (!ready && !copied) copyText(p.full);
-  remember(p);
+  remember(p); api.count?.('own_claude', { what: a.dataset.own });
 }
 const link = (kind, text, cls = 'btn small dark', more = '') => `<a class="${cls}" href="${CHAT}" target="_blank" rel="noopener" data-act="own" data-own="${kind}"${more}>${esc(text)}</a>`;
 // Opening the link another way (the middle button, the menu of the right button, a long press) finds the right address too.
 if (on) {
   const its = f => e => { const a = e.target.closest?.('a[data-own]'); if (a) f(a, e); };
   for (const ev of ['pointerdown', 'focusin']) document.addEventListener(ev, its(aim), true);
-  document.addEventListener('auxclick', its((a, e) => { if (e.button === 1) remember(aim(a).p); }), true); document.addEventListener('contextmenu', its(a => remember(aim(a).p)), true);
+  document.addEventListener('contextmenu', its(a => remember(aim(a).p)), true);
+  // The addresses of these links hold what you wrote, and Google's script (stats.js) notes the address of a link when it's pressed. So while the
+  // press travels down to the link, the address is a plain one, and the press ends here instead of travelling up to that script.
+  const full = new WeakMap(), ours = e => e.target.closest?.(`a[href^="${CHAT}"]`);
+  for (const ev of ['click', 'auxclick']) {
+    addEventListener(ev, e => { const a = ours(e); if (a) { full.set(a, a.href); a.href = CHAT; } }, true);
+    document.body.addEventListener(ev, e => { const a = ours(e); if (!a) return; a.href = full.get(a) || CHAT; e.stopPropagation(); if (ev === 'click') acts[a.dataset.act]?.(a, e); else if (e.button === 1 && a.dataset.own) remember(aim(a).p); });
+  }
 }
 
 /* ---- the set-up page */
@@ -168,7 +175,7 @@ const waited = r => !!r.id && !!given(r.id) && !gone(r);
 const goTo = h => { closeDlg(); if (location.hash === h) api.route(); else location.hash = h; };
 // This page was opened with a result in its address. The address is swapped at once, so that going back or reloading doesn't add it again.
 async function land() {
-  const r = read(location.hash); await Store.ready; const swap = h => { history.replaceState(history.state, '', h); api.route(); };
+  const r = read(location.hash); await Store.ready; const swap = h => { api.swapHash(h); api.route(); };
   if (r && waited(r)) { await save(r); swap('#score-' + r.key); return; }
   swap('#progress'); if (r) check(r); else openPaste('That link didn’t arrive whole, so paste the message it came from.');
 }
@@ -221,6 +228,7 @@ function askDoubt(ask, pc, said) {
   const p = doubt(ask, pc, said), t = fit(p), a = document.createElement('a'), copied = copyNow(p.full, $('#ask-form')), win = pop(url(t));
   a.href = url(t); if (!win) { a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
   if (!t && !copied) copyText(p.full);
+  api.count?.('own_claude', { what: 'doubt' });
   return { url: a.href, text: `${told(!!t, copied, p, win).replace(' to start', '')} Ask your follow-ups there too.` };
 }
 

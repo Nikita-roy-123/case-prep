@@ -1,7 +1,7 @@
 // CaseKraft: makes sense of what the microphone heard.
 // Speech services know everyday words better than case words. MECE comes back as “Messi”, the average order value as “the average water value”.
 // This puts the case words right, and picks the best of the versions that the service offers.
-// It never looks at the right answer, and it never swaps one number for another.
+// It never looks at the right answer, and it never swaps one number for another. It only uses what is on your screen already.
 window.CK_HEAR = (() => {
 'use strict';
 /* ------------------------------ short forms ------------------------------ */
@@ -41,8 +41,30 @@ const RULES = [
   ['porters (five|5)', 'Porter’s $1'], ['bottle neck(s?)', 'bottleneck$1'], ['through put', 'throughput'], ['turn around time', 'turnaround time'], ['joined ventures?', 'joint venture'], ['french (?:eyes|ice|eye)', 'franchise'],
   ['price point s', 'price points'], ['prizing', 'pricing'], ['valiums?', 'volume'], ['out let[’\']?s(?: let)?', 'outlets'], ['compatibles? (do not|don[’\']?t|will|may|might|could|would|follow|react)', 'competitors $1'],
   [NUM + ' (?:lack|lac|lacks|lacs)', '$1 lakh'], [NUM + ' (?:crow|crows|cro|cror|corer|chlor|caror|karor|cores?)(?! (?:product|segment|customer|business|competenc|market|brand|value|skill|team|issue|function|process|idea|reason|question))', '$1 crore'],
-  ['(\\d[\\d.,]*) ?per ?cent', '$1%']
+  ['(\\d[\\d.,]*) ?per ?cent', '$1%'],
+  ['costumer(s?)', 'customer$1', /\bcostumes?\b/i], ['(?:whole|hole) (?:seller|sailor|sealer)(s?)', 'wholesaler$1'], ['whole sale', 'wholesale'], ['(?:where|wear|ware|bear) house(s?)', 'warehouse$1'], ['access (capacity|stock|inventory|supply|staff)', 'excess $1'],
+  ['fright (costs?|rates?|charges?|trains?|bills?)', 'freight $1'], ['(?:profit|gross|net|contribution|operating) (?:merging|marching|imagine|margine)', m => m.split(' ')[0] + ' margin'], ['(food|flower|fabric|material|raw|extra|less|more|the|of|as|daily|much|reduce|cut|avoid) waist', '$1 waste'],
+  ['(?<!\\bif\\b[^.?!]{0,90})(more|less|fewer|higher|lower|bigger|smaller|better|worse|cheaper|rather|faster|longer|earlier|greater) then(?= (?:the|a|an|our|their|last|before|usual|expected|half|one|two|three|ten|₹?\\d))', '$1 than'],
+  ['(know|see|check|ask|understand|clarify|confirm|decide|determine|depends on|find out|question|asking|checking|knowing) weather', '$1 whether'], ['(to|will|would|should|could|can|they|we|customers|people) (?:by|bye)(?= (?!the (?:way|end|time)|then|now|\\d)\\w)', '$1 buy'],
+  ['to higher(?= (?:more|new|some|extra|people|staff|drivers?|workers?|a|an) )', 'to hire'], ['loos(ing|es?)(?= (?:money|customers|share|market|sales|clients|people|them|out)\\b)', 'los$1']
 ].map(([a, b, no]) => [new RegExp('(?<![\\w&])(?:' + a + ')(?![\\w&])', 'gi'), b, no]);
+// Words that sound the same, or nearly. The page decides: [what the service writes, what was said, the word that has to be on the page].
+// If the word that the service wrote is on the page too, nothing changes.
+const DET = '(the|a|an|per|each|every|average|this|that|one|of|full|same|base|higher|lower|new|old|more|fewer|less|many|our|their|all|other|extra|empty|total|number of|cost of|price of)';
+const ALIKE = [
+  ['stamp(s?)', 'stem$1', 'stems'], ['flies|flours', 'flowers', 'flowers'], ['(?<!\\b(?:print|hand out|give out|send|distribute|with|by|posters and|leaflets and|online and) )flyers(?! (?:and|or) )', 'flowers', 'flowers'], ['flower', 'flour', 'flour'], ['flour', 'flower', 'flowers?'],
+  ['(per|each|every|a|one) patience', '$1 patient', 'patients?'], ['patience', 'patients', 'patients'], ['tires', 'tyres', 'tyres?'], ['tire', 'tyre', 'tyres?'], ['seeds', 'seats', 'seats'], ['roots', 'routes', 'routes'], ['(?<!grass )root(?! causes?)', 'route', 'routes?'],
+  [DET + ' fair(s?)(?=[.,?!]|$| (?:is|was|are|were|of|per|for|and|goes|went|from|to|rises|rose|falls|fell|should|would|could|by|in|at|has|have|than|increase|level|rise|cut|hike|times|×))', '$1 fare$2', 'fares?'], ['fairs', 'fares', 'fares'], ['(number of|more|fewer|many|per|all|hotel) guess', '$1 guests', 'guests'], ['(our|new|the|of) guess(?! (?:is|was|would|that|here))', '$1 guests', 'guests'],
+  ['cues', 'queues', 'queues?'], ['cue', 'queue', 'queues?'], ['writer(s?)', 'rider$1', 'riders?'], ['(\\d[\\d.,]*) (?:leaders?|letters?|liters?)', '$1 litres', 'litres?'], ['per (?:leader|letter|liter)', 'per litre', 'litres?'], ['(\\d[\\d.,]*) (?:tunes?|tones?)', '$1 tonnes', 'tonnes?'], ['akers|acers', 'acres', 'acres?'],
+  ['tool(s?)', 'toll$1', 'tolls?'], ['meal(s?)', 'mill$1', 'mills?'], ['mill(s?)', 'meal$1', 'meals?'], ['semen|seaman|sement', 'cement', 'cement'], ['lime stone', 'limestone', 'limestone'], ['jewelry', 'jewellery', 'jewellery'], ['porch(es)?', 'pouch$1', 'pouch(?:es)?'], ['mallets|mullets', 'millets', 'millets?'],
+  ['swa(?:b|mp)(s?)', 'swap$1', 'swaps?'], ['wedges', 'wages', 'wages?'], ['celery', 'salary', 'salar(?:y|ies)'], ['(?:fool|feel) (costs?|prices?|bill)', 'fuel $1', 'fuel'], ['tracks', 'trucks', 'trucks?'], ['bosses|busses', 'buses', 'bus(?:es)?'], ['bengals|bungals', 'bangles', 'bangles?'], ['pioneer|puneer|penner', 'paneer', 'paneer'],
+  ['viles?', 'vials', 'vials?'], ['tudor(s?)', 'tutor$1', 'tutors?'], [DET + ' so far', '$1 sofa', 'sofas?'], ['kurds?|cured', 'curd', 'curd'], ['laps', 'labs', 'labs?'], ['scams', 'scans', 'scans?'], ['(per|each|a|the|one) wet', '$1 vet', 'vets?'], ['wets', 'vets', 'vets?'], ['suites|sweats', 'sweets', 'sweets'],
+  ['bred|breadth', 'bread', 'bread'], ['loves of', 'loaves of', 'loa(?:f|ves)'], ['plains', 'planes', 'planes?'], ['(the|a|per|each|one|every) plain', '$1 plane', 'planes?'], ['birth(s?)', 'berth$1', 'berths?'], ['fights', 'flights', 'flights?'], ['caps', 'cabs', 'cabs?'], ['sugar (?:can|cain|came)', 'sugar cane', 'cane'], ['sails', 'sales', 'sales'], ['stork|stalk', 'stock', 'stocks?'],
+  ['(\\d[\\d.,]*|half a|several|a few) (?:alex|alexa|lax|laks|locks?|lags?|legs?|lakes?|laksh)', '$1 lakh', 'lakhs?'], ['alex', 'lakhs', 'lakhs?']
+].map(([a, b, on]) => [new RegExp('(?<![\\w&])(?:' + a + ')(?![\\w&])', 'gi'), b, new RegExp('(?<![\\w&])(?:' + on + ')(?![\\w&])', 'i')]);
+const alike = (t, page) => { if (page) for (const [re, to, on] of ALIKE) if (on.test(page)) t = t.replace(re, m => { const w = m.split(' ').pop().replace(/[^\p{L}]/gu, ''); return new RegExp(`(?<![\\w&])${w}(?![\\w&])`, 'i').test(page) ? m : (x => /^[A-Z]/.test(m) ? x.charAt(0).toUpperCase() + x.slice(1) : x)(m.replace(new RegExp(re.source, 'i'), to)); }); return t; };
+// In a case that counts in lakhs, “8,00,000” is 8 lakh.
+const LAKH = t => t.replace(/(?<![\d.,])(\d{1,3})(?:,(\d\d))?,(\d\d),000(?!\d|,\d)/g, (m, a, b, c) => { const v = Number(a + (b || '') + c + '000'); return v >= 1e7 ? `${+(v / 1e7).toFixed(4)} crore` : v >= 1e5 ? `${+(v / 1e5).toFixed(2)} lakh` : m; });
 
 /* ------------------------------ one line ------------------------------ */
 const TENS = '(1?\\d|[2-9]\\d)', UNIT = '(?:rupees?|rs|dollars?|units?|customers?|people|persons?|households?|stores?|outlets?|crores?|lakhs?|thousand|million|km|kilomet\\w+|litres?|liters?|minutes?|seats?|cars?|orders?|patients?|tonnes?|square)';
@@ -52,6 +74,7 @@ function fix(text, page = '') {
   let t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return '';
   t = t.replace(/(?<![\w&])(?:[a-z][ .]){2,6}[a-z][’']?s?(?![\w&])/gi, letters);
   for (const [re, to, no] of RULES) if (!no?.test(page)) t = t.replace(re, to);
+  t = alike(t, page); if (/\b(?:lakh|crore)s?\b/i.test(page)) t = LAKH(t);
   return t.replace(HUNDRED, (_, h, r) => String(Number(h) + Number(r)))
     .replace(/(?<![\w&])[a-z][a-z0-9]{2,6}(?![\w&])/gi, word).replace(/(?<![\w&])i(?=(?:[’'](?:m|d|ll|ve))?(?![\w&]))/g, 'I').replace(/\ba (EBITDA|EBIT|NPV|IRR|LTV|SKU|M&A|ROI)\b/g, (m, x) => (/^[EINLSM]/.test(x) ? 'an ' : 'a ') + x)
     .replace(/\s+/g, ' ').trim();
@@ -70,5 +93,13 @@ function pick(alts, page = '') {
   all.forEach((t, i) => { if (i && holds(nums(t), n0)) { const s = score(t, i); if (s > top) { top = s; best = t; } } });   // a version with other numbers is out
   return best;
 }
-return { fix, pick };
+/* ------------------------------ a pause isn’t the end of a sentence ------------------------------ */
+// The service puts a full stop at every pause: “the salaries have increased in the. Last 2 years.” If the first part can’t end there, or the second can’t start there, they belong together.
+const HANGS = /(?:^|[\s,])(?:the|an?|of|to|if|and|or|because|but|whether|than|per|into|between|our|their|its|your|my|very|we|they|i|he|she|would|should|could|may|might|for|from|by|in|let me|want to|as|like|which|these|each|every|average|number|total|equals?|plus|minus|times|divided by)[.?!]$/i, GOES = /^(?:(?:has|have|had) (?:been|not|gone|risen|fallen|grown|become|also|\w+ed)|(?:is|are|was|were) (?:being|not|\w+ing)|will be|been|of|than|per|or|which|into|instead of|as well)\b/i;
+function join(a, b) {
+  a = a.trim(); b = b.trim(); if (!a || !b) return a || b;
+  if (/[.?!]$/.test(a) && !/\b(?:e\.g|i\.e|etc|approx|vs|no)\.$/i.test(a) && (HANGS.test(a) || GOES.test(b))) { a = a.replace(/[.?!]+$/, ''); if (!/^(?:I\b|[A-Z][A-Z&\d]|\p{Lu}\p{L}*[A-Z])/u.test(b)) b = b.charAt(0).toLowerCase() + b.slice(1); }
+  return a + ' ' + b;
+}
+return { fix, pick, join };
 })();

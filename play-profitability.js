@@ -1,6 +1,7 @@
 // CaseKraft written cases: profitability. Original examples written for this site, in the style of consulting-club casebooks.
 // None of the text comes from a casebook, and the companies are made up. mocks.js has the title, level and length of each case.
 // flow lines: ["i", text] interviewer, ["c", text] a strong answer, ["n", text] coach’s note; a third item names an exhibit shown after the line.
+// was: the tables of the version before a rewrite, for recaps of sessions that were played with it.
 // Below the cases: what to ask the student at each turn, in order: [skill, instruction, check?]. 0 marks a turn that needs no answer.
 // check: { q: what to enter, v: the answer, tol: how far off is still right } or { q, v, lo, hi } for an open estimate.
 window.CK_PLAY([
@@ -45,26 +46,33 @@ window.CK_PLAY([
   id: "florist",
   prompt: "Your client owns six flower shops in Chennai. Sales have been steady at ₹50 lakh a month for two years, yet monthly profit has dropped from ₹8 lakh to ₹3 lakh. The owner wants to know where the money went and how to get it back.",
   exhibits: {
+    e1: { title: "Exhibit 1: Monthly costs (₹ lakh)", head: ["Item", "Two years ago", "Today"], rows: [["Flowers", "22", "27"], ["Staff and rent", "15", "15"], ["Everything else", "5", "5"], ["Total", "42", "47"]] },
+    e2: { title: "Exhibit 2: The flowers in a month", head: ["Item", "Two years ago", "Today"], rows: [["Stems sold (lakh)", "2.0", "2.0"], ["Average price customers pay for a stem (₹)", "25", "25"], ["Average price she pays for a stem (₹)", "10", "10"], ["Stems bought (lakh)", "2.2", "2.7"]] }
+  },
+  was: {
     e1: { title: "Exhibit 1: Monthly costs (₹ lakh)", head: ["Item", "Two years ago", "Today"], rows: [["Flowers", "20", "25"], ["Staff and rent", "17", "17"], ["Everything else", "5", "5"], ["Total", "42", "47"]] },
     e2: { title: "Exhibit 2: Stems a month (lakh)", head: ["Stems", "Two years ago", "Today"], rows: [["Bought, at ₹10 each", "2.0", "2.5"], ["Sold", "1.8", "1.8"], ["Thrown away", "0.2", "0.7"]] }
   },
   flow: [
-    ["c", "Let me check I have this right. Six flower shops in Chennai, sales steady at ₹50 lakh a month, but profit down from ₹8 lakh to ₹3 lakh in two years.\n\nThree questions. Is the drop the same in all six shops? Has she changed anything, such as prices, suppliers or opening hours? And is there a goal, such as getting back to ₹8 lakh?"],
-    ["i", "All six shops look alike, and prices are the same. She did change how she buys: a wholesaler now delivers twice a week, which saves her a trip to the market every morning. She’d like to be back near ₹8 lakh."],
-    ["c", "Sales haven’t moved, so profit fell because costs rose by ₹5 lakh a month. I’d look at three groups: the flowers we buy, the staff and rent of the shops, and everything else, such as electricity and packing.\n\nFor flowers I’d go one step further: what a stem costs, and how many we buy for each one we sell. I’d start there, because the way she buys has changed."],
-    ["i", "Here are the monthly costs.", "e1"],
-    ["c", "Only one line moved. Flowers went from ₹20 lakh to ₹25 lakh a month, and that ₹5 lakh is the whole drop in profit. Since sales are flat, we’re paying more for flowers without selling more. Either each stem costs more, or we buy more stems than we sell. Can I see how many we buy and sell?"],
-    ["i", "Here you are.", "e2"],
-    ["n", "Flat sales with a higher bill for goods can only mean a higher price or more waste. Asking for both at once saves a question."],
-    ["c", "A stem still costs ₹10, and we still sell 1.8 lakh of them. But we now buy 2.5 lakh instead of 2 lakh. We throw away 0.7 lakh stems a month, which is 28% of what we buy. It used to be 10%.\n\nAt ₹10 each, the waste costs ₹7 lakh a month instead of ₹2 lakh. That’s ₹5 lakh extra, exactly the profit that went missing."],
+    ["c", "Let me check I have this right. Six flower shops in Chennai, sales steady at ₹50 lakh a month, but profit down from ₹8 lakh to ₹3 lakh in two years.\n\nThree questions. Is the drop the same in all six shops? Has she changed anything, such as prices, offers, suppliers or opening hours? And is there a goal, such as getting back to ₹8 lakh, and by when?"],
+    ["i", "All six shops look alike. The price list hasn’t changed, but each shop may give discounts, and nobody keeps track of them. She did change how she buys: a wholesaler now delivers twice a week, which saves her a trip to the market every morning. Profit here is what’s left after all costs, before tax. She’d like to be back near ₹8 lakh within six months."],
+    ["c", "Profit is sales minus costs. Sales are steady in rupees, so in total, costs must be up by ₹5 lakh a month. That says where the loss shows, but not what caused it. So I’d look at both sides.\n\nSelling: she may sell more flowers at a lower price, because of those discounts. Or more of the flowers that leave her less. Both keep sales at ₹50 lakh and still push up the flower bill.\nBuying and running the shops: what a stem costs her, how many get thrown away, and then staff, rent and everything else.\n\nI’d first go through the costs line by line, to see where the ₹5 lakh shows."],
+    ["i", "All right. Here are the monthly costs.", "e1"],
+    ["c", "Only one line moved. Flowers went from ₹22 lakh to ₹27 lakh a month, and that ₹5 lakh is the whole drop in profit. Staff, rent and everything else are the same, so I’d leave them alone and stay with the flowers."],
+    ["i", "So it’s a cost problem. Do you agree?"],
+    ["c", "Not yet. The flower bill is where it shows, but the cause could still be on the selling side. Say the shops give 20% off and sell a quarter more flowers. Sales stay at exactly ₹50 lakh, she has to buy more stems, and this table could look just the same. It’s the same if customers move to flowers that cost her more but sell at the same price.\n\nOr it’s on the buying side: each stem costs her more, or more of them get thrown away.\n\nFour numbers would tell me, then and now: the stems she sells, the price customers pay, the price she pays, and the stems she buys."],
+    ["n", "“Sales are steady” only means that the rupees are steady. A discount that brings in more buyers can hide behind the same total, and so can a shift to products that earn less. In “A furniture shop’s never-ending sale”, that’s exactly what happens."],
+    ["i", "Let’s find out. Here is what the shops know about their flowers.", "e2"],
+    ["c", "The selling side first. 2 lakh stems at ₹25 make ₹50 lakh, then and now, so there’s no hidden discount. And a stem still costs her ₹10, so each one she sells leaves ₹15, as before. That rules out a shift to flowers that leave her less, and a higher price at the wholesaler.\n\nWhat changed is how many she buys: 2.7 lakh stems instead of 2.2 lakh, to sell the same 2 lakh. So 0.7 lakh stems a month get thrown away, 26% of what she buys. It used to be 0.2 lakh, or 9%.\n\nAt ₹10 each, that’s ₹7 lakh a month instead of ₹2 lakh. The extra ₹5 lakh is exactly the profit that went missing. So it’s a cost problem after all, and the cost is waste."],
     ["i", "Why would waste go up like that?"],
     ["c", "Flowers last only a few days. When she bought every morning, she bought what she expected to sell that day. With two deliveries a week, each shop has to guess three or four days ahead, and by the third day the stock looks tired. So the cause is the twice-a-week delivery, not the staff or the shops."],
     ["i", "What should she do?"],
-    ["c", "Go back to daily deliveries. If waste returns to 10%, she saves ₹5 lakh a month. Even if a van for the morning run costs ₹40,000 a month, she keeps ₹4.6 lakh of that, and profit is back at about ₹7.6 lakh.\n\nTwo smaller steps: sell flowers at half price on their third day instead of binning them, and let each shop order from its own sales of the week before. I’d try daily delivery in two shops for a month first, and count the stems in the bin every evening."]
+    ["c", "Go back to daily deliveries. If she throws away as little as before, she saves ₹5 lakh a month. Even if a van for the morning run costs ₹40,000 a month, she keeps ₹4.6 lakh of that, and profit is back at about ₹7.6 lakh.\n\nTwo smaller steps: sell flowers at half price on their third day instead of binning them, and let each shop order from its own sales of the week before. I’d try daily delivery in two shops for a month first, and count the stems in the bin every evening."]
   ],
   takeaways: [
-    "If sales are flat and the bill for goods goes up, check the price per unit and the waste.",
-    "Measure waste as a share of what you buy. A jump from 10% to 28% is hard to see in rupees alone.",
+    "When sales are flat and profit falls, total costs are up. That’s where the loss shows, not what caused it: a discount, or a shift to products that earn less, does the same.",
+    "To clear the selling side, compare units sold, the price customers pay and what a unit costs. If all three are the same, look elsewhere.",
+    "Measure waste as a share of what you buy. A jump from 9% to 26% is hard to see in rupees alone.",
     "Ask what changed. The cause is often something that was meant to save time.",
     "For anything that spoils, small and frequent orders beat a few large ones."
   ]
@@ -487,8 +495,9 @@ window.CK_PLAY([
 "florist": [
   ["clarifying", "Recap in a sentence, then ask two or three questions."],
   ["structuring", "Split the problem, and say where you would start."],
-  ["analysis", "Which line explains the fall, and what do you want to see next?"],
-  ["math", "What does the waste cost, then and now?", { q: "Extra waste a month, in ₹ lakh", v: 5, tol: 0 }],
+  ["analysis", "What moved, and what can you leave alone?"],
+  ["insight", "Do you? Think about what steady sales can hide, then ask for the numbers that would settle it."],
+  ["math", "Which ideas can you rule out now? Put a number on the one that’s left.", { q: "Stems she buys but doesn’t sell, in ₹ lakh a month", v: 7, tol: 0 }],
   ["insight", "Link it to something that changed."],
   ["synthesis", "Give the owner an answer with a number in it."]
 ],

@@ -4,7 +4,7 @@
 // If a sum doesn't match, it says that it gets something different and asks for your steps. You can always say that you're right.
 (() => {
 'use strict';
-const G = window.CK_GEN;
+const G = window.CK_GEN, STEER = window.CK_STEER;
 const val = (x, e) => typeof x === 'function' ? x(e) : x;
 const cache = new Map();
 function caseOf(run) {
@@ -121,7 +121,7 @@ const hit = (p, m, U, e) => { const nums = p[2] == null ? null : [].concat(val(p
 const ASKING = /^ (?:(?:so|ok|okay|and|but|also|um|uh|well|sorry|then|thanks|thank you|sure|great|yes|right|got it) )*(?:what|whats|how|hows|who|whos|when|where|why|which|is|are|was|were|do|does|did|can|could|would|will|has|have|should|may|any|tell me|let me ask)\b|\b(?:do we (?:know|have)|is there|are there|any (?:idea|information|info|data|details) (?:on|about)|(?:can|could) you tell me|(?:id|i would|i) (?:like|want|wanted|need) to (?:know|understand|ask)|i was wondering|my (?:first |next |last )?question)\b/;
 const SAYS = {
   stop: /\b(?:end|stop|quit|finish) (?:the|this) (?:interview|case|session)\b|^ (?:(?:ok|okay|sorry|please|can we|could we|lets|i want to|id like to|i have to) )*(?:stop|quit|end|finish)(?: (?:here|now|it here|this here))? $/,
-  again: /\b(?:repeat|say) (?:that|it|this|the question|yourself)(?: again)?\b|\bcome again\b|\bpardon\b|\bdidnt (?:catch|hear|get) (?:that|it|you|the)\b|\bone more time\b|\bwhat was (?:the|your) question\b|^ (?:sorry|what) $/,
+  again: /\b(?:repeat|say) (?:that|it|this|the question|yourself)(?: again)?\b|\bcome again\b|\bpardon\b|\bdidnt (?:catch|hear|get) (?:that|it|you|the)\b|\bone more time\b|\bwhat was (?:the|your) question\b|\b(?:can|could|would) you (?:please )?repeat\b|\brepeat please\b|^ (?:sorry|what) $/,
   think: /\b(?:(?:can|could|may) (?:i|we) (?:please |just )?(?:take|have|get)|give me|let me (?:just )?(?:take|have)|(?:id|i would) like(?: to (?:take|have))?|i(?:ll| will)? (?:just |also )?(?:need|take|want)(?: to take)?) (?:just )?(?:a|an|some|one|another|about a|\d+) ?(?:couple of |few |short |quick |more |little )?(?:minutes?|moments?|seconds?|secs?|mins?|time)\b|\blet me think\b|\bbear with me\b|^ (?:(?:ok|okay|just) )*(?:a|one) (?:moment|second|minute|sec)\b/,
   hint: /\bhint\b|\b(?:im|i am|feeling) (?:a bit |a little |completely |totally |really )?(?:stuck|lost)\b|\b(?:can|could|would) you (?:please )?(?:help me|give me a (?:clue|nudge|pointer))\b|\bhelp me out\b/,
   skip: /\b(?:skip|pass on) (?:this|that|it|the)\b|^ (?:(?:ok|okay|please|can we|could we|lets) )*(?:skip|pass|next|next question|move on|go on)(?: please)? $|\b(?:next question|move on to the next)\b/,
@@ -133,6 +133,12 @@ const SAYS = {
   recap: /\b(?:to (?:confirm|recap|summari[sz]e|make sure|check i)|is that (?:right|correct)|did i (?:get|understand)|if i understand|(?:let me|ill) (?:recap|repeat|summari[sz]e|play (?:that|it|this) back|say (?:it|that) back)|so (?:our|the) client)\b/,
   hello: /^ (?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|thanks|thank you|nice to meet you|great|there|interviewer|sir|madam|maam) ?)+/,
   plan: /\b(?:first|second|third|look at|structure|framework|buckets?|areas?|branch(?:es)?|parts|break|divide|split|analy[sz]e|issue tree|approach)\b/,
+  names: /\b(?:porters?|five forces|(?:4|four) ?ps|(?:3|three) ?cs|swot|bcg|ansoff|pestl?e?|value chain|(?:7|seven) ?s|(?:profitability|profit|market entry|pricing|growth) (?:tree|framework))\b/,
+  advise: /\b(?:my (?:final )?recommendation|i(?:d| would)? recommend|in conclusion|to conclude|my final answer|my advice|i(?:d| would) advise)\b/,
+  call: /\b(?:should|shall) (?:i|we)\b|\b(?:do you want|would you like) (?:me|us) to\b/,
+  assume: /\b(?:can|could|may|shall|should) (?:i|we) (?:just |also |safely )?(?:assume|suppose|take it|say that|ignore|leave out|round)\b/,
+  reason: /\b(?:because|since|as|so that|otherwise|due to|given|if|that way|which means|means)\b/,
+  mine: /\b(?:that was|it was|thats|it is|its|that is|this is|this was) (?:all )?(?:about|related|relevant|part of|on) |\bon topic\b|\bhas to do with\b/,
   first: /\b(?:start|begin|kick off) (?:with|by|at|on|from)\b|\bfirst (?:id|i would|i want|ill|look)\b|\bdive into\b/
 };
 
@@ -148,6 +154,7 @@ function open(run) {
   const c = caseOf(run); if (!c) return null;
   const guess = c.kind === 'guess';
   run.sim = { v: 1, style: run.style, ph: 'ask', i: -1, r: Number(run.gen.split('.')[2]) % 2147483646 + 1, last: '', got: [], n: 0, tree: [], dead: 0, est: null, log: [] };
+  teach();
   const st = run.sim, hi = vary(st, ['Hello, and welcome. Let’s get started.', 'Hi, good to meet you. Here is the case.', 'Welcome. I’ll be your interviewer today, so let’s go straight into it.']).replace('the case', guess ? 'the question' : 'the case');
   return { say: join(hi, c.prompt, guess ? 'Ask me anything you need to know first. Otherwise, go ahead.' : 'What would you like to know before you start?') };
 }
@@ -158,6 +165,23 @@ function question(c, st) {
   if (st.ph === 'branch') return 'Where would you like to start?';
   if (st.ph === 'step') return val(c.steps[st.i].ask, st.est);
   return 'Is there anything you’d like to add before we finish?';
+}
+// The same in a few words, after something that wasn’t an answer.
+function back(c, st) {
+  if (st.ph === 'ask') return c.kind === 'guess' ? 'Ask me anything you need to know first, or go ahead.' : 'What would you like to know about the case?';
+  return st.ph === 'tree' ? 'So, how would you structure the problem?' : st.ph === 'branch' ? 'So, where would you like to start?' : 'Back to my question. ' + question(c, st);
+}
+// All the words of a case, for steer.js: whatever comes up in them is about the case.
+const wordy = new WeakMap();
+const textOf = c => { const e = c.steps.find(s => s.t === 'est')?.v; return [c.title, c.prompt, c.client, c.ind, c.answer, ...G.facts(c).flat(), ...c.tree.map(g => g[0]), ...c.steps.flatMap(s => [val(s.ask, e), val(s.strong, e), val(s.how, e), ...(s.pts || []).map(p => p[0]), ...(s.ex ? [s.ex.title, ...s.ex.head, ...s.ex.rows.flat()] : [])])].filter(Boolean).join(' ').toLowerCase(); };
+const wordsOf = c => { if (!wordy.has(c)) wordy.set(c, STEER.vocab(textOf(c))); return wordy.get(c); };
+// It also learns the words of every other case, a few at a time while you read, so that nothing stutters.
+let taught = 0;
+function teach() {
+  if (taught || !STEER) return taught; taught = 1;
+  const list = G.P.flatMap(p => p.skins.map((x, i) => `${p.id}.${i}.${i * 31 + 5}`)), texts = [];
+  const go = () => { for (const id of list.splice(0, 6)) { const c = G.write(id, 'Challenging'); if (c) texts.push(textOf(c)); } if (list.length) setTimeout(go, 30); else { STEER.learn(texts.join(' ')); taught = 2; } };
+  setTimeout(go, 400);
 }
 // Looks up what you asked about: the facts of this case first, then the ones every case has.
 function facts(c, m, max = 3) {
@@ -212,12 +236,14 @@ function tell(c, st, res) {
 const praised = so => /^(?:Right|You’re right|Good|Exactly)\b/.test(so || '');   // the next line already says it
 const YES = s => ['That’s what I have.', 'I get the same.', 'Right.', 'Agreed.', `Yes, ${s}.`], FINE = ['Okay.', 'That makes sense.', 'I can follow that.', 'Fair enough.', 'Thanks, that’s clear.'];
 
-function reply(run, text, { asked, check } = {}) {
+function reply(run, text, { asked, check, left, of } = {}) {
   const c = caseOf(run), st = run.sim, raw = String(text || ''), t = norm(raw), n = t.trim().split(' ').length;
   const m = { raw, t, n, xs: numbers(raw), at: run.msgs.length - 1, q: raw.includes('?') || ASKING.test(t) };
   const s = st.ph === 'step' ? c.steps[st.i] : null, L = s ? logOf(st) : null;
   if (st.ph === 'done') return { say: 'We’ve reached the end. Thank you.', end: true };
+  const away = st.away ?? null; st.away = null;   // your last message was off the case
   if (asked) return hint(c, st);
+  if (away != null && (check || (n <= 16 && SAYS.mine.test(t)))) return takeBack(c, st, away);
   if (check) return sure(c, st);
   if (n <= 14 && SAYS.stop.test(t)) return { say: 'Of course, let’s stop here. Thank you for your time.', end: true };
   if (n <= 16 && SAYS.again.test(t)) return { say: 'Sure. ' + question(c, st), ...(s?.ex ? { ex: s.ex } : {}) };
@@ -234,6 +260,9 @@ function reply(run, text, { asked, check } = {}) {
     if (!sum && n <= 10 && SAYS.skip.test(t)) return tell(c, st, 'skip');
     if (!sum && n <= 14 && SAYS.dunno.test(t) && !m.xs.length) { if (L.hint) return tell(c, st, 'skip'); const h = hint(c, st); return { ...h, say: 'No problem. Try it this way. ' + h.say, hint: 1 }; }
     if (!sum && n <= 5 && !m.xs.length && SAYS.ready.test(t) && !L.push && (L.wait = (L.wait || 0) + 1) < 3) return { say: vary(st, ['Go ahead.', 'I’m listening.', 'Take your time.']) };
+  }
+  const w = sum || st.ph === 'add' ? null : steer(c, st, s, m, { left, of }); if (w) return w;
+  if (s) {
     L.at.push(m.at);
     return s.t === 'num' ? onSum(c, st, s, L, m) : s.t === 'est' ? onGuess(c, st, s, L, m) : s.t === 'reco' ? onReco(c, st, s, L, m) : onPoints(c, st, s, L, m);
   }
@@ -244,6 +273,33 @@ function reply(run, text, { asked, check } = {}) {
   const r = c.steps.length - 1, R = st.log[r]; if (R && c.steps[r].t === 'reco') { c.steps[r].pts.forEach((p, j) => { if (hit(p, m, c.k.U, st.est)) R.pts[j] = 1; }); if (n > 5) R.at.push(m.at); }
   st.ph = 'done';
   return { say: vary(st, ['Thank you. That’s the end of the interview.', 'Thanks for your time. That brings us to the end of the interview.', 'All right, that’s the end of the interview. Thank you.']), end: true };
+}
+/* ---- keeping the interview on the case (steer.js decides what belongs to it) */
+// Something else than the case: it goes back to its question, and that costs points. If the link isn’t clear, it asks for it first, and nothing is taken off.
+const KEEP = ['Let’s stick to the case.', 'That’s off topic, so let’s stick to the case.', 'I’d like to keep us on the case.'];
+const LINK = ['I don’t see the link yet. How does that help us with the question?', 'How would that help the client?', 'Help me see the link. What does that have to do with the case?'];
+function steer(c, st, s, m, { left, of }) {
+  if (!STEER || SAYS.ready.test(m.t) && m.n < 12) return null;
+  const w = STEER.look(m, wordsOf(c), st.ph === 'ask' && !st.n); if (!w) return null;
+  // One of the points it listens for, or a question about a fact of the case, always counts as being about the case.
+  if (w.k !== 'off' && (s?.pts || []).some(p => hit(p, m, c.k.U, st.est))) return null;
+  if (w.k === 'odd' && ((m.q && facts(c, m).length) || (!s && st.ph !== 'ask' && c.tree.some(g => hears(g[1], m.t))))) return null;
+  if (w.k === 'small') {
+    st.chat = [m.at, st.chat?.[0] === m.at - 2 ? st.chat[1] + 1 : 1];
+    if (st.chat[1] > 2) return null;   // from the third in a row on it goes the usual way, so that the interview moves on
+    const more = s ? c.steps.length - st.i - 1 : -1, min = Math.floor(left);
+    const say = w.say === 'time' ? (left == null ? 'The clock is at the top of the page.' : min > 1 ? `About ${min} minutes, if you want to stay in time.` : min === 1 ? 'About a minute, if you want to stay in time.' : 'You’re over the time for this case, but finish your thought.')
+      : w.say === 'more' ? (more < 0 ? 'We’re just getting started.' : more ? `${COUNT[more].replace(/^./, x => x.toUpperCase())} more after this one.` : 'This is the last one.') : w.say;
+    return { say: join(say, back(c, st)) };
+  }
+  if (w.k === 'odd' && st.odd !== m.at - 2) { if (s && /num|est/.test(s.t)) return null; st.odd = m.at; return { say: vary(st, LINK) }; }
+  (st.offAt ||= []).push(m.at); st.away = m.at; const k = st.offAt.length;
+  return { say: join(w.rude ? 'Let’s keep this professional.' : k > 3 ? 'We keep leaving the case. If you’d rather stop, say “end the interview”.' : k > 2 ? 'We keep leaving the case. A client would notice that too.' : k === 2 ? 'Let’s stick to the case, please.' : vary(st, KEEP), back(c, st)), off: 1 };
+}
+// You say that it was on topic. Your word counts.
+function takeBack(c, st, at) {
+  st.offAt = st.offAt.filter(i => i !== at); (st.offNo ||= []).push(at);
+  return { say: join('Fair enough, I take that back.', back(c, st)), undo: at };
 }
 // Before the structure: you ask, it answers.
 function onAsk(c, st, m) {
@@ -275,14 +331,20 @@ function onAsk(c, st, m) {
     return more ? { say: join(say, more) } : { ...on(), say: join(say, on().say) };
   }
   if (!m.q) return on();
+  if (SAYS.assume.test(m.t) && more) return { say: join('You can, if it makes sense for this client. Say so when you use it.', more) };
   return more ? { say: join(vary(st, ['I don’t have anything on that. If it matters to you, make an assumption and say so.', 'That’s not something we know. Feel free to assume something sensible.', 'We don’t have figures on that, so I wouldn’t build on it.']), more) } : on();
 }
 function onTree(c, st, m) {
   const now = c.tree.map((g, i) => st.tree[i] || hears(g[1], m.t) ? 1 : 0), had = st.tree.reduce((a, b) => a + b, 0), n = now.reduce((a, b) => a + b, 0);
   if (m.q && m.raw.includes('?') && m.n < 30 && n - had < 2) { const f = facts(c, m, 2); if (f.length) { for (const x of f) if (!st.got.includes(x.id)) st.got.push(x.id); return { say: join(f.map(x => x.text).join('\n'), 'So, how would you structure it?') }; } }
   if (m.n < 5 && !n && SAYS.ready.test(m.t) && !st.wait) { st.wait = 1; return { say: 'Go ahead. Which areas would you look at?' }; }
+  if (n - had < 1 && had < 2 && SAYS.show.test(m.t) && m.n < 24 && !st.data) { st.data = 1; return { say: 'We’ll get to the data. First, which areas would you look at, and why?' }; }
   st.tree = now; (st.treeAt ||= []).push(m.at); st.sign ||= /\b(?:first|firstly|one|three|four|two|second|secondly|then|finally|last)\b/.test(m.t) ? 1 : 0;
-  if (!st.pushed && n < Math.min(3, c.tree.length)) { st.pushed = 1; return { say: n < 2 ? 'How would you break the problem down? Give me the main areas you’d look at, and why.' : vary(st, ['Okay. Is there anything else you’d look at?', 'What else could matter here?']) }; }
+  if (!st.pushed && n < Math.min(3, c.tree.length)) {   // it says what it has heard so far, so that you know what is still missing
+    st.pushed = 1; const so = c.tree.filter((g, i) => now[i]).map(g => G.low(g[0].split(':')[0]));
+    if (n < 2 && SAYS.names.test(m.t) && m.n < 30) return { say: 'That’s the name of a framework. What would you look at under it, for this client?' };
+    return { say: !n ? 'How would you break the problem down? Give me the main areas you’d look at, and why.' : n < 2 ? `So far I have ${so[0]}. What are the other main areas, and why?` : `So far I have ${G.list(so)}. ${vary(st, ['Is there anything else you’d look at?', 'What else could matter here?'])}` };
+  }
   const pre = vary(st, ['Okay, I can work with that.', 'Thanks, that’s clear.', 'All right, let’s go with that.']);
   return lead(c, st, pre, m);
 }
@@ -347,6 +409,8 @@ function aside(c, st, m) {
   if (SAYS.show.test(m.t)) for (let i = st.i; i >= 0 && !ex; i--) ex = c.steps[i].ex || null;
   if (ex) return { say: 'Here it is again.', ex };
   for (const x of f) if (!st.got.includes(x.id)) st.got.push(x.id);
+  if (!f.length && SAYS.assume.test(m.t)) return { say: join('You can, as long as you say so. Does it fit what you’ve seen so far?', s.t === 'num' ? 'What do you get with it?' : 'So, back to my question. ' + val(s.ask, st.est)) };
+  if (!f.length && SAYS.call.test(m.t)) return { say: join('That’s your call, as long as you can explain it.', s.t === 'num' ? 'So, what do you get?' : 'So, back to my question. ' + val(s.ask, st.est)) };
   return { say: join(f.length ? f.map(x => x.text).join('\n') : 'I don’t have more than what you see. Use that, and say so if you assume something.', (s.t === 'num' ? 'So, what do you get?' : 'So, back to my question. ' + val(s.ask, st.est))) };
 }
 function onGuess(c, st, s, L, m) {
@@ -371,9 +435,12 @@ function onGuess(c, st, s, L, m) {
 function onPoints(c, st, s, L, m) {
   const had = L.pts.filter(Boolean).length; s.pts.forEach((p, j) => { if (hit(p, m, c.k.U, st.est)) L.pts[j] = 1; });
   const n = L.pts.filter(Boolean).length, enough = s.t === 'see' ? !!L.pts[0] : n >= (s.min || 1);
+  if (enough && s.t === 'call' && !L.why && !st.why && m.n < 9 && n < s.pts.length && !SAYS.reason.test(m.t)) { L.why = st.why = 1; return { say: 'Why?' }; }   // it asks once, and it costs nothing
   if (enough) { L.res = L.push ? 'second' : 'first'; return step(c, st, join(praised(s.so) ? '' : vary(st, FINE), s.so)); }
   if (n === had && (m.raw.includes('?') || SAYS.show.test(m.t))) return aside(c, st, m);
-  if (!L.push) { L.push = 1; return { say: s.push || 'Can you take that one step further?' }; }
+  if (n === had && !st.cut && m.n > 110) { st.cut = 1; return { say: 'Let me stop you there. What’s your main point, in one sentence?' }; }
+  if (!n && !st.held && s.t !== 'call' && SAYS.advise.test(m.t)) { st.held = 1; return { say: 'Hold that thought. We’ll come to your recommendation. First, ' + G.low(val(s.ask, st.est)) }; }
+  if (!L.push) { L.push = 1; const so = s.t === 'ideas' && n ? `So far: ${listed(s.pts.filter((p, j) => L.pts[j]).map(p => p[0]))}.` : ''; return { say: so ? `${so} ${s.push || 'What else comes to mind?'}` : s.push || 'Can you take that one step further?' }; }
   L.res = 'part';
   const left = s.pts.filter((p, j) => !L.pts[j]).map(p => p[0]);
   return step(c, st, join(s.t === 'see' ? `What stands out for me is this. ${s.pts[0][0]}.` : `${vary(st, ['Okay. I’d add this.', 'All right. Here is what else I’d think of.'])} ${left.slice(0, s.t === 'ideas' ? 2 : 1).join('. ')}.`, drop(s.so)));
@@ -392,16 +459,21 @@ function onReco(c, st, s, L, m) {
 // One turn, and what it leaves behind: a sum that was told can still be contested on the next message.
 function turn(run, text, how) {
   const st = run.sim, i = st.i, open = st.ph === 'step' && !st.log[i]?.res, r = reply(run, text, how);
+  // Once, when most of the time is gone, it says so.
+  if (how?.left != null && !st.timed && !r.end && !r.off && st.ph === 'step' && st.i !== i && how.left <= how.of * .2 && caseOf(run).steps.length - st.i > 1) { st.timed = 1; const min = Math.floor(how.left); r.say = join(min > 1 ? `We have about ${min} minutes left, so keep your answers short from here.` : 'We’re running out of time, so keep your answers short from here.', r.say); }
   if (r.freed) { const L = st.log.filter(l => l?.res === 'free' && l.hint).pop(); if (L) { run.hints = Math.max(0, (run.hints || 0) - L.hint); L.hint = 0; } }   // the hints for a sum that isn't counted don't count either
   const at = run.msgs.length - 1, was = st.log[i]; if (open && was?.res && was.at[was.at.length - 1] !== at) was.at.push(at);   // a question that you passed on gets its note there
   st.told = r.told && r.q ? i : null;
   if (r.end) st.ph = 'done';
-  return { say: r.say, ex: r.ex, q: r.q || 0, end: !!r.end, hint: !!r.hint };
+  return { say: r.say, ex: r.ex, q: r.q || 0, end: !!r.end, hint: !!r.hint, ...(r.off ? { off: 1 } : {}), ...(r.undo != null ? { undo: r.undo } : {}) };
 }
 
 /* ------------------------------ the scorecard: these are the rules ------------------------------ */
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, clip = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const OFF = .3;   // what it costs to leave the case, each time
+const offLine = (n, quiz) => `Stay on the ${quiz ? 'question' : 'case'}. You talked about something else ${n > 2 ? `${COUNT[n] || n} times` : n === 2 ? 'twice' : 'once'}, and that cost ${(OFF * n).toFixed(1)} of your score.`;
 const MATH = { first: 5, second: 4, close: 4, hint: 3, told: 1.5, skip: 1 };
+const cutTo = (t, n) => t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
 const short = t => { const q = t.split(/(?<=[.?!]) /).filter(x => x.endsWith('?')).pop() || t; return q.length > 110 ? q.slice(0, 107).replace(/\s+\S*$/, '') + '…' : q; };
 // Points in a sentence: “The answer: buy it” becomes “the answer (buy it)”.
 const say1 = l => G.low(l.replace(/^([^:]{3,40}): (.+)$/, '$1 ($2)')), listed = a => { const l = a.map(say1); return l.some(x => x.includes(',')) ? l.join('; ') : G.list(l); };
@@ -412,12 +484,12 @@ function score(run, msgs) {
   const share = x => x.s.pts.filter((p, j) => x.L.pts[j]).length / x.s.pts.length, sums = of('num').filter(x => x.L.res && x.L.res !== 'free'), est = of('est')[0];
   const recap = st.recap ? 1 : 0, asked = st.got.length, groups = guess ? (est ? est.s.parts.map((p, j) => est.L.pts[j] ? 1 : 0) : []) : c.tree.map((g, i) => st.tree[i] ? 1 : 0), f = groups.length ? mean(groups) : 0;
   const grade = x => { const key = x.L.pts[0], v = x.L.res === 'skip' || x.L.res === 'told' ? 1 : x.s.t === 'see' ? (key ? 3.6 + 1.4 * share(x) : 1.3 + share(x)) : 1.4 + 3.6 * Math.min(1, share(x) * 1.2); return clip(v - (x.L.push && x.L.res !== 'skip' ? .4 : 0) - (x.L.hint ? .5 : 0), 1, 5); };
-  const reco = of('reco')[0], cand = msgs.filter(m => m.r !== 'i').map(m => String(m.t)), long = cand.filter(t => t.split(/\s+/).length > 160).length, terse = cand.filter(t => t.split(/\s+/).length < 5).length;
+  const offs = st.offAt || [], reco = of('reco')[0], cand = msgs.filter((m, i) => m.r !== 'i' && !offs.includes(i)).map(m => String(m.t)), long = cand.filter(t => t.split(/\s+/).length > 160).length, terse = cand.filter(t => t.split(/\s+/).length < 5).length;
   let comm = 3 + (st.sign ? .6 : 0) + (reco?.L.lead ? .7 : 0) + (reco && reco.L.words >= 30 && reco.L.words <= 190 ? .6 : 0) - (long > 1 ? .5 : 0) - (cand.length > 3 && terse > cand.length / 2 ? 1 : 0);
   const sp = run.spoke; if (sp?.n > 2 && sp.sec > 20) { const pace = sp.words / sp.sec * 60, um = sp.fill / Math.max(1, sp.words); comm += pace >= 105 && pace <= 175 ? .3 : -.3; comm += um < .02 ? .2 : um > .06 ? -.4 : 0; }
   const scores = {
     clarifying: seen.length || st.treeAt ? clip((guess ? 3 : 2) + asked + recap, 1, 5) : null,
-    structuring: guess ? (est ? clip(1.5 + 3.5 * f, 1, 5) : null) : st.treeAt ? clip(1 + 4 * f - (st.pushed ? .3 : 0) - .3 * st.dead, 1, 5) : null,
+    structuring: guess ? (est ? clip(1.5 + 3.5 * f, 1, 5) : null) : st.treeAt ? clip(1 + 4 * f - (st.pushed ? .3 : 0) - .3 * Math.max(0, st.dead - 1), 1, 5) : null,
     analysis: guess ? (est?.L.res ? { first: 5, second: 4, close: 3.5, told: 2, skip: 1 }[est.L.res] ?? 3 : null) : mean(of('see').filter(x => x.L.res).map(grade)),
     math: mean(sums.map(x => MATH[x.L.res])),
     insight: mean(of('ideas', 'call').filter(x => x.L.res).map(grade)),
@@ -430,7 +502,7 @@ function score(run, msgs) {
   const rest = (...t) => { const l = c.steps.map((s, i) => ({ s, L: st.log[i] })).filter(x => t.includes(x.s.t) && x.L?.res !== 'free').map(x => !x.L?.res && !x.L?.pts?.some(Boolean) ? 1 : x.s.t === 'num' ? MATH[x.L.res] ?? 1 : grade(x)); return l.length ? mean(l) : null; };
   const total = stopped ? { clarifying: scores.clarifying ?? 1, structuring: scores.structuring ?? 1, analysis: guess ? scores.analysis ?? 1 : rest('see'), math: rest('num'), insight: rest('ideas', 'call'), synthesis: scores.synthesis ?? 1, communication: scores.communication ?? 1 } : scores;
   const have = Object.keys(W).filter(k => total[k] != null), w = have.reduce((a, k) => a + W[k], 0);
-  const overall = clip(Math.round(((have.reduce((a, k) => a + W[k] * total[k], 0) / w - .6) / .44 - .1 * (run.hints || 0)) * 10) / 10, 1, 10);   // 3 is adequate and makes 5.5 out of 10, 4 is strong and makes 7.7
+  const overall = clip(Math.round(((have.reduce((a, k) => a + W[k] * total[k], 0) / w - .6) / .44 - .1 * (run.hints || 0) - OFF * offs.length) * 10) / 10, 1, 10);   // 3 is adequate and makes 5.5 out of 10, 4 is strong and makes 7.7
   const verdict = stopped ? 'Unfinished' : overall >= 8 ? 'Strong pass' : overall >= 6.5 ? 'Pass' : overall >= 5 ? 'Borderline' : 'Needs work';
   // What to say about it.
   const plus = [], fix = [], missed = [], firsts = sums.filter(x => x.L.res === 'first').length, told = sums.filter(x => /told|skip/.test(x.L.res)), miss = guess ? [] : c.tree.filter((g, i) => !st.tree[i]).map(g => g[0]);
@@ -448,6 +520,7 @@ function score(run, msgs) {
   if (reco) { const gone = reco.s.pts.filter((p, j) => !reco.L.pts[j]).map(p => p[0]); if (gone.length) fix.push(`Your closing left something out: ${listed(gone)}.`); }
   const thin = of('ideas').filter(x => x.L.res && share(x) < .5)[0]; if (thin) fix.push(`On “${short(val(thin.s.ask, E))}”, go wider. Others you could name: ${listed(thin.s.pts.filter((p, j) => !thin.L.pts[j]).slice(0, 3).map(p => p[0]))}.`);
   if (!guess && asked < 2) fix.push('Ask two or three questions before you structure: the goal, the time frame, and what has changed.');
+  if (offs.length) fix.unshift(offLine(offs.length));
   if (!fix.length) fix.push('Try the next level up, or a kind of case you haven’t done yet.');
   for (const x of of('see', 'call', 'ideas')) if (!x.L.pts[0]) missed.push(x.s.pts[0][0]);
   const weak = Object.entries(scores).filter(x => x[1] != null && x[0] !== 'communication').sort((a, b) => a[1] - b[1])[0]?.[0];
@@ -455,6 +528,7 @@ function score(run, msgs) {
   // A note under each answer: what was there, what else a strong answer has, and the working of every sum.
   const notes = [];
   if (!guess && st.treeAt?.length) notes.push({ i: st.treeAt[st.treeAt.length - 1], note: `You covered: ${listed(c.tree.filter((g, i) => st.tree[i]).map(g => g[0])) || 'none of the main areas'}.${miss.length ? ` A strong structure also has: ${listed(miss)}.` : ''}` });
+  for (const i of offs) notes.push({ i, note: `This had nothing to do with the case, so it cost ${OFF} of your score. If it did, tick it on your scorecard.` });
   for (const { s, L } of seen) {
     const at = L.at[L.at.length - 1]; if (at == null || !L.res) continue;
     if (s.t === 'num') notes.push({ i: at, note: `${{ first: 'Right.', second: 'Right on the second go.', close: 'Close.', hint: 'Right, with a hint.', free: 'Not counted.' }[L.res] || `The answer is ${val(s.show, E)}.`} ${val(s.how, E)}` });
@@ -477,11 +551,14 @@ function heard(run) {
     if (s.t === 'num') out.push({ ask: short(val(s.ask, E)), items: [{ id: `s.${i}`, label: 'The sum: ' + val(s.show, E), ok: /first|second|close|hint/.test(L.res), free: L.res === 'free' }] });
     else if (s.pts) out.push({ ask: short(val(s.ask, E)), items: s.pts.map((p, j) => ({ id: `p.${i}.${j}`, label: p[0], ok: !!L.pts[j] })) });
   });
+  const off = [...(st.offAt || []), ...(st.offNo || [])].sort((a, b) => a - b);
+  if (off.length) out.push({ ask: 'Off topic', items: off.map(i => ({ id: 'o.' + i, label: `“${cutTo(run.msgs?.[i]?.t || 'One of your messages', 90)}” was on topic`, ok: !(st.offAt || []).includes(i) })) });
   return out;
 }
 // You say that you did mention it, or that the sum was right. Your word counts.
 function correct(sim, id, on) {
   const [k, i, j] = id.split('.'), st = JSON.parse(JSON.stringify(sim));
+  if (k === 'o') { const at = +i; for (const l of ['offAt', 'offNo']) st[l] = (st[l] || []).filter(x => x !== at); st[on ? 'offNo' : 'offAt'].push(at); st.offAt.sort((a, b) => a - b); return st; }
   if (k === 't') st.tree[+i] = on ? 1 : 0;
   else { const L = st.log[+i]; if (!L) return st; if (k === 's') { if (on) { L.was ??= L.res; L.res = 'first'; } else { L.res = L.was && !/first|second|close|hint/.test(L.was) ? L.was : 'told'; } } else { L.pts[+j] = on ? 1 : 0; if (on && /skip|told|part/.test(L.res)) L.res = 'second'; } }
   return st;
@@ -506,5 +583,5 @@ function model(run, at) {
   }
   return '';
 }
-window.CK_SIM = { open, turn, score, heard, correct, strong, model, caseOf, numbers, judge, norm, hears, FILL };
+window.CK_SIM = { OFF, offLine, textOf, teach, open, turn, score, heard, correct, strong, model, caseOf, numbers, judge, norm, hears, FILL };
 })();

@@ -15,11 +15,14 @@ const A = { state: me ? 'load' : '', form: 'in', name: '', msg: '', ok: 0, busy:
 const code = c => Object.assign(new Error(c), { code: c });
 
 /* ------------------------------------------------------------------ Firebase, loaded only when someone signs in or has an account */
-let sdk = null, fb = null;
+let sdk = null, fb = null, base = null, back = '';
+const get = f => import(`${SDK}firebase-${f}.js`);
+// The database alone is enough to read the discussion and to send feedback (talk.js). Signing in needs one more file.
+const cloud = () => base ||= Promise.all([get('app'), get('firestore-lite')]).then(([a, c]) => { const app = a.initializeApp({ ...CONF }); return { app, c, db: c.getFirestore(app) }; }).catch(e => { base = null; throw e; });
 function load() {
-  return sdk ||= Promise.all(['app', 'auth', 'firestore-lite'].map(f => import(`${SDK}firebase-${f}.js`))).then(async ([a, b, c]) => {
-    const app = a.initializeApp({ ...CONF }), auth = b.getAuth(app); b.useDeviceLanguage(auth); await auth.authStateReady();
-    return fb = { b, c, auth, db: c.getFirestore(app) };
+  return sdk ||= Promise.all([cloud(), get('auth')]).then(async ([{ app, c, db }, b]) => {
+    const auth = b.getAuth(app); b.useDeviceLanguage(auth); await auth.authStateReady();
+    return fb = { b, c, auth, db };
   }).catch(e => { sdk = null; throw e; });
 }
 const soon = p => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(code('unavailable')), 3e4); })]).finally(() => clearTimeout(t)); };
@@ -128,8 +131,8 @@ function trouble(e) {
 const UA = navigator.userAgent, boxed = /LinkedInApp|FBA[NV]|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|Twitter|; wv\)/i.test(UA) || (/iPhone|iPad/.test(UA) && !/Safari\//.test(UA));
 
 /* ------------------------------------------------------------------ the page */
-const KEEPS = `<aside class="keeps"><h2>What your account keeps</h2><ul><li>Your email address, and your name if you give one or use Google.</li><li>Your practice: points, scorecards, your answers as text, your doubts, and what you’ve ticked off. Sound is never recorded.</li></ul>
-<p>It’s stored with Google Firebase. Other visitors can’t see it. The person who runs this site could, but nobody can see your password. You can delete the account and everything in it whenever you like.</p></aside>`;
+const KEEPS = `<aside class="keeps"><h2>What your account keeps</h2><ul><li>Your email address, and your name if you give one or use Google.</li><li>Your practice: points, scorecards, your answers as text, your doubts, and what you’ve ticked off. Sound is never recorded.</li><li>Comments you write in the discussion. Those are public, under the name you choose there.</li></ul>
+<p>It’s stored with Google Firebase. Except for your comments, other visitors can’t see any of it. The person who runs this site could, but nobody can see your password. You can delete the account and everything in it, your comments included, whenever you like. <a href="#privacy">More about what’s kept</a></p></aside>`;
 const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.7 7.2l7.7 6c4.5-4.2 7.1-10.3 7.1-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
 const field = (id, label, type, auto, rest = '') => `<label class="fld" for="${id}">${label}<input id="${id}" type="${type}" autocomplete="${auto}" ${rest}></label>`;
 const msgHtml = () => `<p class="acmsg ${A.ok ? 'ok' : 'no'}" id="acct-msg" role="alert">${esc(A.msg)}</p>`;
@@ -160,7 +163,7 @@ function homeHtml() {
   }[A.state];
   return `<h1>Your account</h1><p class="lead">You’re signed in as ${me.name ? `<b>${esc(me.name)}</b>, ${esc(me.mail)}` : `<b>${esc(me.mail)}</b>`}.</p><div class="banner" role="status">${state}</div>
   <p>${line ? `${esc(line)} <a href="#progress">See your progress</a>` : 'You have no sessions yet. <a href="#practice">Choose a case</a>'}</p>${msgHtml()}
-  <div class="row acts"><button class="btn" type="button" data-act="acct-out">Sign out</button>${me.via === 'password' ? '<button class="btn ghost" type="button" data-act="acct-forgot">Change my password</button>' : ''}<button class="btn ghost" type="button" data-act="acct-del">Delete my account</button></div>${KEEPS}`;
+  <div class="row acts"><button class="btn" type="button" data-act="acct-out">Sign out</button>${me.via === 'password' ? '<button class="btn ghost" type="button" data-act="acct-forgot">Change my password</button>' : ''}<button class="btn ghost" type="button" data-act="acct-del">Delete my account</button></div><p id="acct-inbox" class="hide">You run this site. <a href="#inbox">Read the feedback and the reported comments</a></p>${KEEPS}`;
 }
 function page(quiet) {
   const box = $('#acct');
@@ -171,6 +174,7 @@ function page(quiet) {
   box.innerHTML = me ? homeHtml() : A.ask ? askHtml() : formHtml();
   for (const [id, v] of typed) if (v && $('#' + id)) $('#' + id).value = v;
   if (was) box.querySelector(was)?.focus({ preventScroll: true });
+  if (me && A.state !== 'out') api.Talk.isAdmin().then(yes => $('#acct-inbox')?.classList.toggle('hide', !yes));
   // The Google window may only open straight after a press, so its code has to be here before that.
   if (!quiet && !me && !A.ask) load().then(f => { if (f.auth.currentUser && !A.ask && !A.busy) entered(f.auth.currentUser); }, () => { /* said when they press the button */ });
 }
@@ -188,10 +192,10 @@ function enter(who, take) {
   LS.set('ck.me', who); let kept = false; try { kept = !!localStorage.getItem('ck.me'); } catch { /* blocked */ }
   const moved = kept && (!take || api.adopt(who.id, stamp));
   if (!moved) { LS.del('ck.me'); A.ask = null; tell(kept ? 'This browser is out of room, so nothing was moved. What you did here is still here.' : 'This browser doesn’t let websites remember anything, so you can’t stay signed in. Try a normal window instead of a private one, or another browser.'); return; }
-  history.replaceState(null, '', '#progress'); location.reload();
+  history.replaceState(null, '', back || '#progress'); location.reload();
 }
 async function withGoogle() {
-  try { const f = await load(); entered((await f.b.signInWithPopup(f.auth, new f.b.GoogleAuthProvider())).user); } catch (e) { tell(trouble(e)); }
+  try { const f = await load(), { user } = await f.b.signInWithPopup(f.auth, new f.b.GoogleAuthProvider()); api.count('login', { method: 'google' }); entered(user); } catch (e) { tell(trouble(e)); }
 }
 async function withMail() {
   const make = A.form === 'new', mail = $('#acct-mail').value.trim(), pass = $('#acct-pass').value; A.name = $('#acct-name')?.value.trim() || '';
@@ -201,7 +205,7 @@ async function withMail() {
   try {
     const f = await load(), { user } = await (make ? f.b.createUserWithEmailAndPassword : f.b.signInWithEmailAndPassword)(f.auth, mail, pass);
     if (make && A.name) await f.b.updateProfile(user, { displayName: A.name }).catch(() => { /* the name is only for the header */ });
-    entered(user);
+    api.count(make ? 'sign_up' : 'login', { method: 'password' }); entered(user);
   } catch (e) { tell(trouble(e)); }
 }
 async function forgot() {
@@ -228,6 +232,7 @@ const DO = {
   async erase(f) {
     const u = f.auth.currentUser; if (u?.uid !== me.id) throw code('ck/signed-out'); await prove(f, u);
     clearTimeout(retry); LS.set('ck.out', {});
+    await api.Talk.erase(f, me.id).catch(e => { if (!/permission-denied/.test(e?.code || '')) throw e; });   // without the rules for the discussion there are no comments
     for (;;) { const s = await f.c.getDocs(f.c.query(items(f), f.c.limit(200))); if (!s.docs.length) break; const w = f.c.writeBatch(f.db); s.docs.forEach(d => w.delete(d.ref)); await w.commit(); }
     await f.b.deleteUser(u); closeDlg(); gone();
   },
@@ -257,7 +262,7 @@ const acts = {
   'acct-sync'() { sync(); },
   'acct-out'() { leave(); },
   'acct-back'() { askAgain('back', 'Sign in again', `As ${esc(me.mail)}.`, 'Sign in', 'Not now'); },
-  'acct-del'() { askAgain('erase', 'Delete your account?', 'This deletes the account and everything in it: every scorecard, conversation, doubt chat and tick. Nobody can bring them back.', 'Delete everything', 'Keep my account'); }
+  'acct-del'() { askAgain('erase', 'Delete your account?', 'This deletes the account and everything in it: every scorecard, conversation, doubt chat and tick, and your comments. Nobody can bring them back.', 'Delete everything', 'Keep my account'); }
 };
-return { on, me, ref, put, start, pill, page, first, nudge, acts };
+return { on, me, ref, put, start, pill, page, first, nudge, cloud, inside, soon, from: h => { back = h; }, acts };
 };

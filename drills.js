@@ -69,7 +69,7 @@ valuation: [
   ["Which route is usually the riskiest?", ["New products in new markets", "Selling more to today’s customers", "Today’s products in a new city"], "With new products in new markets, you are learning two things at once."]
 ],
 profitability: [
-  ["Profit fell but revenue is flat. Which question comes next?", ["Which costs have risen over the same period?", "How big is the market?", "Should we raise prices?"], "Profit = revenue − cost. If revenue is flat, costs must have gone up. Find the line that moved, then ask why."],
+  ["Profit fell, but sales in rupees are flat. What do you know for sure?", ["Total costs went up, but not yet why", "It’s a cost problem, so look for savings", "Prices and volumes are the same as before"], "Profit = sales − costs, so costs are up in total. The cause can still be a discount that brought in more buyers, or a shift to products that earn less. Ask for units, price and cost per unit before you call it a cost problem."],
   ["Product A earns a 30% margin and product B 10%. Neither has changed, but the company’s margin fell. Why?", ["B is now a bigger part of its sales", "A’s costs went up", "It sold fewer units overall"], "When the mix moves towards the low-margin product, the average falls, even though nothing got worse on its own."]
 ],
 cost: [

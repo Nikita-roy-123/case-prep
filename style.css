@@ -157,13 +157,13 @@ button.node:hover{background:var(--tb)}
 .planner{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:var(--bg)}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-right:1.5px solid var(--ink)}
 .dayc{position:relative;border:0;background:var(--bg);text-align:left;padding:9px 10px 10px;min-height:128px;display:flex;flex-direction:column;gap:3px;font-size:13.5px;line-height:1.25}
-.dayc:hover{background:var(--panel)}
+.dayc:hover{background:var(--panel)}.dayc:focus-visible{outline-offset:-4px}
 .dayc b{font:750 25px/1 var(--h);font-stretch:84%}
 .dayc[aria-pressed=true]{background:var(--tk)}
 .dayc .cnt{margin-top:auto;color:var(--muted);font-size:13px}
 .dayc.done::after{content:"";position:absolute;inset:14px 12px;background:linear-gradient(to top right,transparent 48.6%,var(--mark) 49%,var(--mark) 51%,transparent 51.4%),linear-gradient(to bottom right,transparent 48.6%,var(--mark) 49%,var(--mark) 51%,transparent 51.4%);opacity:.75;pointer-events:none}
 .dayt{padding:20px 22px;display:flex;flex-direction:column}
-.dayt h3{margin-bottom:10px;font-size:22px}
+.dayt h3{margin-bottom:10px;font-size:22px}.lbody .dayt h3{margin-top:0}.lbody .planbox{margin-bottom:1.3em}
 .tasks{list-style:none;margin:0 0 12px;padding:0}
 .tasks li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);min-height:46px}
 .tasks li:last-child{border-bottom:0}

@@ -34,18 +34,21 @@ const asAsked = (n, ch) => { const u = unitOf(ch), by = scaleOf(u); return [n, b
 /* ------------------------------------------------------------------ the 14-day plan */
 let planDay = null;   // the day you chose to look at; otherwise the plan opens on the next one with something to do
 addEventListener('hashchange', () => { if (planDay != null && dayDone(planDay)) planDay = null; });
-const PAGE_WORD = { structures: 'Drill', exhibits: 'Drill', guesstimates: 'Drill', maths: 'Drill', interview: 'Live', progress: 'Review', 'find-a-case': 'Casebook' };
+const PAGE_WORD = { structures: 'Drill', exhibits: 'Drill', guesstimates: 'Drill', maths: 'Drill', practice: 'Play', progress: 'Review', 'find-a-case': 'Casebook' };
+// What the whole plan adds up to: lessons, written cases and live interviews.
+const PLAN_SUM = PLAN.flatMap(d => d.x).reduce((n, [k, a, , many]) => { if (k === 'l') n.l++; else if (k === 'p' || a === 'practice') n.p++; else if (k === 'v') n.v += many; return n; }, { l: 0, p: 0, v: 0 });
 function task(d, i) {
-  const [k, a, b] = PLAN[d].x[i], tick = LS.get('ck.plan', {})[d + '-' + i];
+  const [k, a, b, , level] = PLAN[d].x[i], tick = LS.get('ck.plan', {})[d + '-' + i];
   const auto = k === 'l' ? Store.learned.has(a) : k === 'p' ? completed(a) : false;
   return {
-    done: tick != null ? !!tick : auto, kind: k,
-    href: k === 'l' ? '#lesson-' + a : k === 'p' ? '#play-' + a : k === 'r' ? '#' + a : '',
-    word: k === 'l' ? 'Read' : k === 'p' ? 'Play' : k === 'r' ? PAGE_WORD[a] || '' : '',
-    text: k === 'l' ? LESSON[a]?.title || a : k === 'p' ? MOCK[a]?.title || a : k === 'r' ? b : a
+    i, done: tick != null ? !!tick : auto, kind: k,
+    href: k === 'l' ? '#lesson-' + a : k === 'p' ? '#play-' + a : k === 'r' ? '#' + a : k === 'v' ? '#interview' : '',
+    pick: k === 'v' && a ? ` data-act="practise-topic" data-topic="${a}"${level ? ` data-diff="${level}"` : ''}` : '',   // a live interview opens with its topic chosen
+    word: k === 'l' ? 'Read' : k === 'p' ? 'Play' : k === 'v' ? 'Live' : k === 'r' ? PAGE_WORD[a] || '' : '',
+    text: k === 'l' ? LESSON[a]?.title || a : k === 'p' ? MOCK[a]?.title || a : k === 'r' || k === 'v' ? b : a
   };
 }
-const dayTasks = d => PLAN[d].x.map((_, i) => task(d, i));
+const dayTasks = d => (PLAN[d].o || PLAN[d].x.map((_, i) => i)).map(i => task(d, i));
 const dayDone = d => dayTasks(d).every(t => t.done);
 function nextTask() {
   for (let d = 0; d < PLAN.length; d++) { const t = dayTasks(d).find(t => !t.done && t.href); if (t && !dayDone(d)) return { d, t }; }
@@ -57,7 +60,7 @@ function plan(el) {
     const x = dayTasks(i), n = x.filter(t => t.done).length, all = n === x.length;
     return `<button type="button" class="dayc${all ? ' done' : ''}" data-act="plan-day" data-d="${i}" aria-pressed="${i === d}" aria-label="Day ${i + 1}: ${esc(p.t)}. ${n} of ${x.length} done"><b>${i + 1}</b><span>${esc(p.t)}</span><span class="cnt">${all ? 'Done' : n ? `${n} of ${x.length}` : plural(x.length, 'task')}</span></button>`;
   }).join('')}</div>
-  <div class="dayt"><h3>Day ${d + 1}: ${esc(PLAN[d].t)}</h3><ul class="tasks">${ts.map((t, i) => `<li class="${t.done ? 'on' : ''}"><button type="button" class="box" data-act="plan-tick" data-d="${d}" data-i="${i}" aria-pressed="${t.done}" aria-label="Done: ${esc(t.text)}"></button>${t.href ? `<a href="${esc(t.href)}">${t.word ? `<span class="k">${t.word}</span> ` : ''}${esc(t.text)}</a>` : `<span style="padding:9px 0">${esc(t.text)}</span>`}</li>`).join('')}</ul>
+  <div class="dayt"><h3>Day ${d + 1}: ${esc(PLAN[d].t)}</h3><ul class="tasks">${ts.map(t => `<li class="${t.done ? 'on' : ''}"><button type="button" class="box" data-act="plan-tick" data-d="${d}" data-i="${t.i}" aria-pressed="${t.done}" aria-label="Done: ${esc(t.text)}"></button>${t.href ? `<a href="${esc(t.href)}"${t.pick}>${t.word ? `<span class="k">${t.word}</span> ` : ''}${esc(t.text)}</a>` : `<span style="padding:9px 0">${esc(t.text)}</span>`}</li>`).join('')}</ul>
   <p class="muted small" style="margin:auto 0 0">${dayDone(d) ? (d < PLAN.length - 1 ? 'All done. On to the next day.' : 'All done. Good luck with the interview.') : 'Lessons and cases tick themselves off once you finish them. Tick the rest yourself.'}</p></div></div>`;
 }
 function redrawPlans(focus) {
@@ -126,13 +129,15 @@ function home() {
   const next = nextTask(), started = next && (next.d > 0 || dayTasks(0).some(t => t.done));
   const set = todaySet();
   $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div>
-    <h1>Get good at case interviews</h1>
-    <p>Live interviews you do out loud, with a new case each time. ${MOCKS.length} cases to play, short lessons, drills for every day, and the casebooks of ${SCHOOLS.length} top business schools.</p>
-    <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}">${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
+    <h1><span>Beat your past self.</span> <span>Then beat the case.</span></h1>
+    <p>Practise case interviews out loud, with a new case each time. You also get ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools. The progress tracker works like a game: every case is a match against your past self.</p>
+    <p class="aim">Wherever you are today, keep coming back and you’ll meet a better version of yourself.</p>
+    ${next && !started ? `<p class="pitch"><b>14 days, from your first lesson to full interviews</b> ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day.</p>` : ''}
+    <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start your 14-day learning plan today'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p style="font-size:16px;margin:14px 0 0">Next: ${esc(next.t.text)}</p>` : ''}${Store.sessions.length ? `<p style="font-size:16px;margin:${started ? 4 : 14}px 0 0">${esc(api.Versus.short('home'))} <a href="#progress">See your progress</a></p>` : ''}
   </div><div class="sheetbox">${CLIP}<div class="sheet" id="hero-sheet">${heroHtml()}</div>${PEN}</div></div></div>
   <div class="band climb"><div class="wrap">${api.Versus.climb()}</div></div>
-  <div class="band"><div class="wrap"><div class="headrow"><div><h2>14 days, from first lesson to full interviews</h2><p>Two or three hours a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
+  <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
   <div class="band blue"><div class="wrap"><div class="headrow"><div><h2>Today’s set</h2><p>One of each, about 25 minutes. It changes every day.</p></div></div>
   <ul class="today">${set.map(([href, k, t, ok]) => `<li><a href="${esc(href)}"><span>${k}</span><b>${esc(t)}</b><span class="tk">${ok ? 'Done ✓' : 'Start'}</span></a></li>`).join('')}</ul></div></div>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Which firm asks what</h2><p>${CASES.length} cases from 12 Indian casebooks, sorted by type. In ${CASES.filter(c => c[4]).length} of them the student named the firm. Choose a number to see those cases and the pages they’re on.</p></div><a class="btn ghost" href="#find-a-case">Open the case finder</a></div>${heatHtml()}</div></div>

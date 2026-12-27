@@ -371,20 +371,21 @@ window.GUESS = [
 ];
 
 /* ------------------------------------------------------------------ 14-day plan */
-// x: tasks. ['l', lesson id] · ['p', mock id] · ['r', page, text] · ['t', text]
+// x: tasks. ['l', lesson id] · ['p', mock id] · ['r', page, text] · ['v', topic, text, how many live interviews, level] · ['t', text]
+// Ticks are saved by the place of a task in x. So a new task goes to the end of x, and o has the order on the page where that’s different.
 window.PLAN = [
-  { t: "How a case runs", x: [["l", "scoring"], ["l", "flow"], ["l", "clarify"], ["l", "mece"], ["r", "structures", "Pick the best structure, three rounds"]] },
-  { t: "Profit", x: [["l", "pnl"], ["l", "invest"], ["l", "profitability"], ["p", "bakery"], ["r", "maths", "One maths sprint"]] },
-  { t: "Costs and your first estimates", x: [["l", "cost"], ["l", "g-method"], ["p", "delivery"], ["p", "orders"], ["r", "guesstimates", "One guesstimate on your own"]] },
-  { t: "Entering a market", x: [["l", "market-entry"], ["l", "fw-porter"], ["l", "fw-pestel"], ["p", "coffee"], ["p", "purifier"]] },
-  { t: "Pricing and quick maths", x: [["l", "pricing"], ["l", "m-mental"], ["l", "m-growth"], ["p", "bus"], ["r", "maths", "One maths sprint"]] },
-  { t: "Growth", x: [["l", "growth"], ["l", "fw-matrices"], ["p", "spices"], ["r", "guesstimates", "One guesstimate on your own"]] },
-  { t: "Look back", x: [["r", "progress", "Find your weakest skill and topic"], ["r", "interview", "Two interviews in that topic"], ["l", "partner"]] },
+  { t: "How a case runs", x: [["l", "scoring"], ["l", "flow"], ["l", "clarify"], ["l", "mece"], ["r", "structures", "Pick the best structure, three rounds"], ["p", "cakes"]] },
+  { t: "Profit", x: [["l", "pnl"], ["l", "invest"], ["l", "profitability"], ["p", "bakery"], ["r", "maths", "One maths sprint"], ["p", "florist"], ["v", "profitability", "Your first live interview, an easy one. That’s the score to beat", 1, "Easy"]], o: [0, 1, 2, 3, 5, 4, 6] },
+  { t: "Costs and your first estimates", x: [["l", "cost"], ["l", "g-method"], ["p", "delivery"], ["p", "orders"], ["r", "guesstimates", "One guesstimate on your own"], ["v", "guesstimate", "One live guesstimate", 1]] },
+  { t: "Entering a market", x: [["l", "market-entry"], ["l", "fw-porter"], ["l", "fw-pestel"], ["p", "coffee"], ["p", "purifier"], ["v", "market-entry", "One live interview about entering a market", 1]] },
+  { t: "Pricing and quick maths", x: [["l", "pricing"], ["l", "m-mental"], ["l", "m-growth"], ["p", "bus"], ["r", "maths", "One maths sprint"], ["p", "museum"], ["v", "pricing", "One live interview about a price", 1]], o: [0, 1, 2, 3, 5, 4, 6] },
+  { t: "Growth", x: [["l", "growth"], ["l", "fw-matrices"], ["p", "spices"], ["r", "guesstimates", "One guesstimate on your own"], ["p", "eyeclinic"]], o: [0, 1, 4, 2, 3] },
+  { t: "Look back", x: [["r", "progress", "Find your weakest skill and topic"], ["v", "", "Two live interviews in that topic", 2], ["l", "partner"], ["r", "practice", "One written case in that topic"]], o: [0, 3, 1, 2] },
   { t: "Launches and deals", x: [["l", "npl"], ["l", "ma"], ["l", "valuation"], ["p", "millet"], ["p", "cement"]] },
-  { t: "Cases that fit no framework", x: [["l", "unconventional"], ["l", "m-charts"], ["p", "metro"], ["r", "exhibits", "Three charts"]] },
+  { t: "Cases that fit no framework", x: [["l", "unconventional"], ["l", "m-charts"], ["p", "metro"], ["r", "exhibits", "Three charts"], ["p", "trees"], ["v", "unconventional", "One live interview with an unconventional case", 1]], o: [0, 1, 2, 4, 3, 5] },
   { t: "Industries", x: [["l", "ind-consumer"], ["l", "ind-fin"], ["l", "casebook-use"], ["r", "find-a-case", "Two casebook cases with a partner"]] },
-  { t: "A strong finish", x: [["l", "synthesis"], ["l", "dos"], ["p", "labs"], ["r", "interview", "One interview, any topic"]] },
-  { t: "Harder cases", x: [["p", "hotel"], ["p", "streaming"], ["r", "exhibits", "Three charts"]] },
-  { t: "Two full interviews", x: [["l", "fit"], ["r", "interview", "Two interviews back to back, then read both recaps"]] },
+  { t: "A strong finish", x: [["l", "synthesis"], ["l", "dos"], ["p", "labs"], ["v", "", "One live interview, any topic", 1]] },
+  { t: "Harder cases", x: [["p", "hotel"], ["p", "streaming"], ["r", "exhibits", "Three charts"], ["p", "evchargers"]], o: [0, 1, 3, 2] },
+  { t: "Two full interviews", x: [["l", "fit"], ["v", "", "Two live interviews back to back, then read both recaps", 2]] },
   { t: "A light day", x: [["l", "g-data"], ["r", "maths", "One sprint to warm up"], ["t", "Reread your best recap, pack your bag and sleep early"]] }
 ];

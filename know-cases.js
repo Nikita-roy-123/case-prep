@@ -303,7 +303,7 @@ h: First days: lessons on the flow, structures and profit maths
 h: Then: one case a day, half alone, half with a partner
 h: After each: write down one thing to change next time
 h: Last days: full interviews out loud
-u: 20 to 30 cases done well beat 100 done in a hurry. The 14-day plan under Learn gives you an order.
+u: 20 to 30 cases done well beat 100 done in a hurry. The 14-day plan under Learn gives you an order, with 20 written cases and 10 live interviews.
 >: Practising with a partner, Common mistakes, Casebooks
 @: plan
 

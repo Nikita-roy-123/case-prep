@@ -107,8 +107,12 @@ select:hover,input:hover,textarea:hover{border-color:var(--muted)}
 /* ---------- home */
 .hero{background:var(--kraft);color:var(--kraftink);overflow:clip;position:relative}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px 48px;align-items:center;padding-block:clamp(26px,4vw,52px) clamp(40px,5vw,64px)}
-.hero h1{font-size:clamp(38px,5vw,52px);font-weight:800;font-stretch:80%}
+.hero h1{font-size:clamp(38px,4.4vw,52px);font-weight:800;font-stretch:80%}
+.hero h1 span{display:inline-block}
 .hero p{font-size:18.5px;line-height:1.5;max-width:30em}.hero p a{color:inherit}
+.hero .wrap>div>p{text-wrap:pretty}.hero .aim{font-weight:600}.hero .pitch{border-top:1.5px solid color-mix(in srgb,var(--kraftink) 38%,transparent);padding-top:14px}.hero .pitch b{display:block;text-wrap:balance}.hero .btn.primary{text-wrap:balance}
+@media(max-width:640px){.hero .wrap>div>p{font-size:17px;line-height:1.45;margin-bottom:12px}.hero .pitch{padding-top:12px}}
+@media(max-width:365px){.hero h1{font-size:10.4vw}}
 .hero .btn{border-color:var(--kraftink);color:var(--kraftink)}
 .hero .btn:hover{background:rgba(255,255,255,.22)}
 .hero .btn.primary{border-color:var(--btn);color:#fff}

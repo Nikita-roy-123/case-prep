@@ -29,9 +29,9 @@ LEARN.push({
 <tr><td>Synthesis</td><td>Answer first, with reasons, risks and next steps.</td></tr>
 <tr><td>Communication</td><td>Signposted, concise, calm and coachable.</td></tr></table>` },
     { id: "plan", title: "A 14-day plan", min: 2, html: `
-<p class="lead">About 60 to 90 minutes a day. Do the lessons first, then the practice. Swap days if you need to, but practise every day: case skill comes from repetition with feedback.</p>
+<p class="lead">30 lessons, 20 written cases and 10 live interviews, about 60 to 90 minutes a day. Do the lessons first, then the practice. Swap days if you need to, but practise every day: case skill comes from repetition with feedback.</p>
 <div class="planbox"></div>
-<div class="tip"><b>Less than two weeks?</b> Do days 1, 2, 4, 5 and 11, and one live interview a day.</div>` },
+<div class="tip"><b>Less than two weeks?</b> Do days 1, 2, 4, 5, 11 and 13.</div>` },
     { id: "casebook-use", title: "Getting the most from a casebook", min: 3, html: `
 <p class="lead">Casebooks are for solving, not for reading. Once you’ve read a case like a story, you can’t practise with it any more.</p>
 <h3>Solve it alone in five steps</h3>

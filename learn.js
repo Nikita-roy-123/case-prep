@@ -18,7 +18,7 @@ LEARN.push({
 <li><b><a href="#casebooks">Casebooks.</a></b> Where to find the casebooks of top schools around the world, and a <a href="#find-a-case">case finder</a> for 12 Indian ones, by type, sector, level and firm.</li>
 <li><b><a href="#progress">Progress.</a></b> You versus you. Every session is a match against your last one, skill by skill, with your strong and weak spots and the score to beat next.</li>
 </ol>
-<div class="tip"><b>Got a doubt?</b> Press “Ask a doubt” at the bottom right of any page. It knows which page you’re on, and the whole conversation stays there, so you can ask a follow-up. You can also select a sentence and press “Ask about this”.</div>
+<div class="tip"><b>Got a doubt?</b> Press “Ask a doubt” at the bottom right of any page. Ask about a term, a sum, an estimate or a whole case, or say “Test me”. It knows which page you’re on, and the whole conversation stays there, so you can ask a follow-up. You can also select a sentence and press “Ask about this”.</div>
 <h3>The seven skills you are scored on</h3>
 <table class="t"><tr><th>Skill</th><th>What it means</th></tr>
 <tr><td>Clarifying</td><td>Recap the problem; ask about the objective, business model and scope.</td></tr>

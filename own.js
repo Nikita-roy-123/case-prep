@@ -10,9 +10,9 @@ const on = !IN_CLAUDE, CHAT = 'https://claude.ai/new', BY = 'Your own Claude';
 
 /* ---- links */
 const plain = t => t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');   // a curly quote takes nine characters in a link
-const size = t => encodeURIComponent(plain(t)).length;
+const code = t => encodeURIComponent(plain(t)).replace(/'/g, '%27'), size = t => code(t).length;   // a browser writes ' as %27 in an address
 const phone = () => matchMedia('(pointer: coarse)').matches, ROOM = 7000, room = () => phone() ? 2000 : ROOM;   // on phones, only short links are known to arrive whole
-const url = t => t ? `${CHAT}?q=${encodeURIComponent(plain(t))}` : CHAT;
+const url = t => t ? `${CHAT}?q=${code(t)}` : CHAT;
 const fit = p => [p.full, p.short].find(t => t && size(t) <= room()) || '';
 // Each kind of link and what it asks: { full, short }. short is for when the full text doesn't fit into a link. id: the result comes back.
 const asks = {};
@@ -205,17 +205,20 @@ function trim(notes, q, left) {
   const words = t => t.toLowerCase().match(/[a-z\d%]{4,}/g) || [], ask = new Set(words(q)), out = new Set([0]);
   const lines = notes.split('\n').flatMap(l => l.length > 320 ? l.match(/.{1,320}(?:\s|$)|.{1,320}/g) : [l]).map(l => l.trim()).filter(Boolean);
   const best = lines.map((l, i) => [i, words(l).filter(w => ask.has(w)).length / Math.sqrt(l.length + 60)]).slice(1).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  let used = size(lines[0]) + 12; if (used > left) return '';
-  for (const [i] of best) { const n = size(lines[i]) + 12; if (used + n > left) continue; used += n; out.add(i); }
+  let used = size(lines[0]) + 15; if (used > left) return '';   // 15: a new line and the dots for what was left out
+  for (const [i] of best) { const n = size(lines[i]) + 15; if (used + n > left) continue; used += n; out.add(i); }
   return [...out].sort((a, b) => a - b).map((i, k, a) => (k && a[k - 1] !== i - 1 ? '… ' : '') + lines[i]).join('\n');
 }
-function doubt(ask, pc) {
-  const text = notes => `I’m an MBA student preparing for consulting case interviews. Please answer my doubt in simple words, in under 150 words, with a small example if it helps. I may ask more after that.\n\nMY DOUBT\n${ask}${notes ? `\n\nNOTES FROM THE PAGE I’M READING (${pc.title})\n${notes}` : ''}`;
-  return { full: text(pc.text), short: text(pc.text ? trim(pc.text, ask, room() - size(text('')) - size(pc.title) - 90) : ''), what: 'your question' };
+// said: what the site's own tutor has answered, for a second opinion.
+function doubt(ask, pc, said = '') {
+  const text = (notes, a = said) => `I’m an MBA student preparing for consulting case interviews. ${a ? 'I asked the small tutor on my case prep site, which isn’t an AI. Please check its answer: tell me first whether it’s right, correct what’s wrong or missing, then answer my doubt yourself' : 'Please answer my doubt'} in simple words, in under 150 words, with a small example if it helps. I may ask more after that.\n\nMY DOUBT\n${ask}${a ? `\n\nTHE ANSWER TO CHECK\n${a}` : ''}${notes ? `\n\nNOTES FROM THE PAGE I’M READING (${pc.title})\n${notes}` : ''}`;
+  let short = text(pc.text ? trim(pc.text, ask, room() - size(text('')) - size(pc.title) - 90) : '');
+  for (let a = said; size(short) > room() && a.length > 90;) { a = a.slice(0, Math.floor(a.length * .8)); short = text('', a.trim() + ' …'); }   // a long answer is cut before the question is
+  return { full: text(pc.text), short, what: 'your question' };
 }
 // Opens Claude with a doubt. Gives back what to tell the student, and the address in case it didn't open.
-function askDoubt(ask, pc) {
-  const p = doubt(ask, pc), t = fit(p), a = document.createElement('a'), copied = copyNow(p.full, $('#ask-form')), win = pop(url(t));
+function askDoubt(ask, pc, said) {
+  const p = doubt(ask, pc, said), t = fit(p), a = document.createElement('a'), copied = copyNow(p.full, $('#ask-form')), win = pop(url(t));
   a.href = url(t); if (!win) { a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
   if (!t && !copied) copyText(p.full);
   return { url: a.href, text: `${told(!!t, copied, p, win).replace(' to start', '')} Ask your follow-ups there too.` };

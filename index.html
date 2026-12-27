@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@78..100,500..800&family=Kalam:wght@400;700&family=Public+Sans:wght@400..750&display=swap">
-<link rel="stylesheet" href="style.css?v=1226f">
+<link rel="stylesheet" href="style.css?v=1227a">
 </head>
 <body>
 <a class="skip" href="#main" data-act="skip">Skip to the content</a>
@@ -82,9 +82,11 @@
           <label class="f vo">Interviewer’s voice<select id="f-voice"></select></label>
           <label class="f vo">Speed<select id="f-rate"><option value="0.85">Slower</option><option value="1">Normal</option><option value="1.2">Faster</option></select></label>
           <button class="btn ghost vo" type="button" id="hear" data-act="hear">Hear it</button>
+          <label class="f ac">Your accent<select id="f-lang"></select></label>
         </div>
         <label class="tick2 au"><input type="checkbox" id="f-auto">Open the microphone by itself when it’s my turn</label>
         <p id="how-note"></p>
+        <p id="how-tip"></p>
       </fieldset>
       <div class="row">
         <button class="btn primary" id="start-random" type="button">Start a new case</button>
@@ -100,7 +102,7 @@
           <h1 class="ttl" id="run-title">Case<small id="run-meta"></small></h1>
           <span class="clock" id="run-clock" role="timer" aria-label="Time so far">00:00</span><small class="oft" id="run-of"></small>
           <button class="btn small ghost" id="run-hint" type="button"><span class="wide">Ask for a hint</span><span class="nar">Hint</span></button>
-          <button class="btn small dark" id="run-end" type="button">Finish</button>
+          <button class="btn small dark" id="run-end" type="button">Quit and score</button>
           <button class="btn small ghost" id="run-quit" type="button">Quit</button>
           <button class="btn small ghost hide" id="run-ask" type="button" data-act="ask">Ask a doubt</button>
         </div>
@@ -177,31 +179,32 @@
   <form class="askf" id="ask-form">
     <div class="q hide" id="ask-quote"><span></span><button type="button" id="ask-unquote" aria-label="Remove the quote">×</button></div>
     <textarea id="ask-text" rows="2" placeholder="What’s not clear?" aria-label="Your doubt"></textarea>
-    <div class="row"><small id="ask-page"></small><span class="row"><button class="btn small ghost hide" type="button" id="ask-stop">Stop</button><button class="btn small ghost hide" type="button" id="ask-copy" aria-label="Copy my question with the notes from this page">Copy</button><button class="btn small primary" type="submit" id="ask-send">Send</button></span></div>
+    <div class="row"><small id="ask-page"></small><span class="row"><button class="btn small ghost hide" type="button" id="ask-stop">Stop</button><button class="btn small primary" type="submit" id="ask-send">Send</button></span></div>
   </form>
 </section>
 <div id="dlg" class="dlg hide" role="dialog" aria-modal="true" aria-label="Message"><div class="in" id="dlg-box"></div></div>
 <noscript><p style="padding:24px 16px">CaseKraft needs JavaScript for its lessons, cases and drills. Please turn it on and reload the page.</p></noscript>
 
-<script src="config.js?v=1226f"></script>
-<script src="learn.js?v=1226f"></script>
-<script src="mocks.js?v=1226f"></script>
-<script src="cues.js?v=1226f"></script>
-<script src="drills.js?v=1226f"></script>
-<script src="books.js?v=1226f"></script>
-<script src="cases.js?v=1226f"></script>
-<script src="gen.js?v=1226f"></script>
-<script src="gen-entry-pricing.js?v=1226f"></script>
-<script src="gen-growth-deals.js?v=1226f"></script>
-<script src="gen-ops-estimates.js?v=1226f"></script>
-<script src="sim.js?v=1226f"></script>
-<script src="voice.js?v=1226f"></script>
-<script src="fair.js?v=1226f"></script>
-<script src="own.js?v=1226f"></script>
-<script src="account.js?v=1226f"></script>
-<script src="versus.js?v=1226f"></script>
-<script src="views.js?v=1226f"></script>
-<script src="chat.js?v=1226f"></script>
-<script src="app.js?v=1226f"></script>
+<script src="config.js?v=1227a"></script>
+<script src="learn.js?v=1227a"></script>
+<script src="mocks.js?v=1227a"></script>
+<script src="cues.js?v=1227a"></script>
+<script src="drills.js?v=1227a"></script>
+<script src="books.js?v=1227a"></script>
+<script src="cases.js?v=1227a"></script>
+<script src="gen.js?v=1227a"></script>
+<script src="gen-entry-pricing.js?v=1227a"></script>
+<script src="gen-growth-deals.js?v=1227a"></script>
+<script src="gen-ops-estimates.js?v=1227a"></script>
+<script src="sim.js?v=1227a"></script>
+<script src="hear.js?v=1227a"></script>
+<script src="voice.js?v=1227a"></script>
+<script src="fair.js?v=1227a"></script>
+<script src="own.js?v=1227a"></script>
+<script src="account.js?v=1227a"></script>
+<script src="versus.js?v=1227a"></script>
+<script src="views.js?v=1227a"></script>
+<script src="chat.js?v=1227a"></script>
+<script src="app.js?v=1227a"></script>
 </body>
 </html>

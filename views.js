@@ -188,8 +188,8 @@ function hubList() {
   const part = LS.get('ck.play', {}), count = ms => ms.filter(m => completed(m.id)).length, fits = (H.topic ? casesOf(H.topic) : MOCKS).filter(m => !H.level || m.difficulty === H.level), ready = count(fits);
   $('#hub-n').innerHTML = `<span role="status"><b>${ready} of ${fits.length}</b> completed</span>${ready || H.hide ? `<label class="tick2"><input type="checkbox" id="hub-hide"${H.hide ? ' checked' : ''}>Hide completed</label>` : ''}`;
   const row = m => {
-    const on = completed(m.id), b = bestPlay(m.id), t = part[m.id]?.turns || [], all = m.answers, left = t.length && t.length === all && t[all - 1].r == null;
-    const how = t.length ? `<span class="part">${left ? 'Rate your last answer to finish it' : `${t.length} of ${all} answers given`}</span>` : '';
+    const on = completed(m.id), b = bestPlay(m.id), t = part[m.id]?.turns || [], all = m.answers; let stop; const left = t.length && t.length === all && t[all - 1].r == null;
+    const how = t.length ? `<span class="part">${left ? 'Rate your last answer to finish it' : `${t.length} of ${all} answers given`}</span>` : !on && (stop = api.stoppedPlay(m.id)) ? `<a class="part" href="#score-${esc(stop.id)}">Stopped after ${stop.part?.[0] || 1} of ${stop.part?.[1] || all}, ${fmt1(stop.overall)} out of 10</a>` : '';
     return `<li class="crow${on ? ' did' : ''}"><button class="box" type="button" data-act="case-done" data-id="${esc(m.id)}" aria-pressed="${on}" aria-label="Completed: ${esc(m.title)}"></button><div class="t1"><a class="t" href="#play-${esc(m.id)}">${esc(m.title)}</a>${on ? (b ? `<a class="cmp" href="#score-${esc(b.id)}">${esc(completedText(m.id))}</a>` : `<span class="cmp">${esc(completedText(m.id))}</span>`) : ''}${how}</div><span class="ms">${H.topic ? '' : `<span>${esc(m.difficulty)}</span>`}<span>${m.minutes} min</span><span>${esc(m.industry)}</span></span><span class="acts"><a href="#play-${esc(m.id)}"${on && !t.length ? ` data-act="play-again" data-id="${esc(m.id)}"` : ''} aria-label="${t.length ? 'Go on with' : on ? 'Play again:' : 'Play'} ${esc(m.title)}">${t.length ? 'Go on' : on ? 'Play again' : 'Play'}</a><a class="rd" href="#mock-${esc(m.id)}" aria-label="Read ${esc(m.title)}">Read</a></span></li>`;
   };
   $('#hub-list').classList.toggle('bytype', !!H.topic);
@@ -210,11 +210,11 @@ function play(id) {
   if (!m.flow && P) { leavePlay(); P = null; }   // the case you had open is saved before this one takes its place
   if (!caseHere(id, $('#v-play'))) return;
   if (P?.id !== id) P = { id, m, cues: CUES[id] || [], turns: saved.turns || [], sec: saved.sec || 0, rest: saved.rest || 0, scratch: saved.scratch || '', draft: saved.draft || '', at: saved.at || Date.now(), over: null };
-  $('#v-play').innerHTML = `<div class="iv"><div class="ivbar"><h1 class="ttl">${esc(m.title)}<small>${esc([TOPIC[m.topic].name, m.difficulty].join(' · '))}</small></h1><span class="clock" id="pclock" role="timer" aria-label="Time so far"></span><small class="oft" id="p-of"></small><button class="btn small ghost" type="button" data-act="ask">Ask a doubt</button><a class="btn small ghost" href="#practice-${esc(m.topic)}">Leave</a></div>
+  $('#v-play').innerHTML = `<div class="iv"><div class="ivbar"><h1 class="ttl">${esc(m.title)}<small>${esc([TOPIC[m.topic].name, m.difficulty].join(' · '))}</small></h1><span class="clock" id="pclock" role="timer" aria-label="Time so far"></span><small class="oft" id="p-of"></small><button class="btn small ghost" type="button" data-act="ask" aria-label="Ask a doubt"><span class="wide">Ask a doubt</span><span class="nar">Ask</span></button><button class="btn small dark${P.over ? ' hide' : ''}" type="button" id="p-quit" data-act="play-quit">Quit and score</button><a class="btn small ghost" href="#practice-${esc(m.topic)}" title="Your place is kept, so you can go on later.">Leave</a></div>
   <div class="chat" id="pchat" role="log" aria-live="polite" aria-label="Interview" tabindex="0"></div><div class="ivside" id="pfoot"></div></div>`;
   playLast = Date.now(); api.keepEnd($('#pchat')); Object.assign(P, { pos: 0, k: 0, n: 0, shown: [], say: [{ t: m.prompt, at: 'p' }], last: [], v: 'yours', read: false });
   for (const e of ['wheel', 'touchmove']) $('#pchat').addEventListener(e, () => { if (P) P.hand = 1; }, { passive: true });
-  $('#pchat').innerHTML = `<div class="msg sys">${m.topic === 'guesstimate' ? 'You’ll get a question to estimate.' : 'You’re the candidate.'} Answer first, then compare. ${P.over ? 'You’ve finished this one.' : P.turns.length ? 'You’re back where you left off.' : completed(id) ? `You’ve done this one before: ${completedText(id).replace(/^C/, 'c')}.` : ''}</div>` + bubble('i', 'Interviewer', m.prompt, 'p');
+  $('#pchat').innerHTML = `<div class="msg sys">${m.topic === 'guesstimate' ? 'You’ll get a question to estimate.' : 'You’re the candidate.'} Answer first, then compare. ${P.quit ? 'You stopped this one early.' : P.over ? 'You’ve finished this one.' : P.turns.length ? 'You’re back where you left off.' : completed(id) ? `You’ve done this one before: ${completedText(id).replace(/^C/, 'c')}.` : ''}</div>` + bubble('i', 'Interviewer', m.prompt, 'p');
   walk();
   clearInterval(playClock); playClock = setInterval(tickPlay, 1000); tickPlay();
   const c = $('#pchat'); c.scrollTop = P.turns.length ? c.scrollHeight : 0;
@@ -265,8 +265,10 @@ function walk() {
       const cue = cues[P.k];
       if (!cue) { html += bubble('c', 'You', text); P.shown.push(['You', text]); P.k++; P.pos++; quiet = true; continue; }
       const turn = turns[P.n];
+      if (!turn && P.quit) break;
       if (!turn) { P.say.push({ t: cue[1] }); askTurn(cue); say(html); if (P.pan === 'cue') readTurn(); return; }
       html += turnHtml(turn, cue, text); P.shown.push(['Student', turn.skip ? '(asked to see the answer)' : turn.t + (turn.n != null ? ` [${turn.n}]` : '')], ['Strong answer', text]); P.say = [];
+      if (turn.r == null && P.quit) break;
       if (turn.r == null) { P.last = strongLines(turn, cue, text); askRate(); return say(html); }
       P.n++; P.k++; P.pos++; continue;
     }
@@ -397,12 +399,26 @@ function rateTurn(r) {
   const turn = P?.turns[P.n]; if (!turn || turn.r != null) return;
   api.hush(); turn.r = clamp(r, 1, 5); P.n++; P.k++; P.pos++; savePlay(); walk();
 }
+// “Quit and score”: the case ends here, and the scorecard covers the answers that have a mark. It isn’t completed, so it stays on the list.
+async function quitPlay() {
+  const it = P; if (!it || it.over) return;
+  const all = it.cues.filter(Boolean).length, given = it.turns.filter(t => t.r != null || t.skip).length, open = it.turns.some(t => t.r == null && !t.skip);
+  api.hush(); await stopSpeaking(); if (P !== it) return;
+  if (!given) {
+    if (open) { if (!(await api.confirmDlg('Give your answer a mark first', 'Go to the marks', '', 'Then there’s something to score.'))) return; $('#rate button')?.focus(); return; }
+    if (await api.confirmDlg('There’s nothing to score yet', 'Leave the case', 'Keep going', 'Answer at least one question, and you’ll get a scorecard for it.') && P === it) location.hash = '#practice-' + it.m.topic;
+    return;
+  }
+  const more = [`You’ve answered ${given} of ${all} questions. The scorecard covers ${given === 1 ? 'that one' : 'those ' + given}, and the case stays on your list to do.`, open ? 'Your last answer has no mark yet, so it won’t count.' : $('#cue-a')?.value.trim() ? 'What’s in the box now hasn’t been sent, so it won’t count.' : ''].filter(Boolean).join(' ');
+  if (!(await api.confirmDlg('Quit here and see your score?', 'Quit and score', 'Keep going', more)) || P !== it || it.over) return;
+  Object.assign(it, { draft: '', quit: 1, say: [] }); finishPlay($('#pchat').children.length);
+}
 function finishPlay(from) {
-  const first = !P.over, n = P.turns.length; let saved; P.pan = 'over';
+  const first = !P.over, n = P.turns.length; let saved; P.pan = 'over'; $('#p-quit')?.classList.add('hide');
   if (first) { const rec = playRecord(); P.over = rec.id; savePlay(); saved = saveSession(rec); }
   $('#pchat').insertAdjacentHTML('beforeend', '<div class="msg sys over">End of interview</div>');
-  $('#pfoot').innerHTML = `<section class="over2" aria-label="The interview is over"><h2 tabindex="-1">End of interview</h2><p>That was ${plural(n, 'answer')} in ${durLabel(P.sec)}. The whole conversation stays here, so scroll up if you want to read it again.</p><p class="state" role="status"><span class="ok">✓</span>Your scorecard is ready.</p><div id="play-vs"></div>
-  <div class="row"><a class="btn primary" href="#score-${esc(P.over)}">See my scorecard and detailed result</a><a class="btn" href="#recap-${esc(P.over)}">Recap</a><a class="btn ghost" href="#play-${esc(P.id)}" data-act="play-again" data-id="${esc(P.id)}">Play it again</a></div></section>`;
+  $('#pfoot').innerHTML = `<section class="over2" aria-label="The interview is over"><h2 tabindex="-1">End of interview</h2><p>${P.quit ? `You stopped after ${plural(n, 'answer')}` : `That was ${plural(n, 'answer')}`} in ${durLabel(P.sec)}. The whole conversation stays here, so scroll up if you want to read it again.</p><p class="state" role="status"><span class="ok">✓</span>Your scorecard is ready.</p><div id="play-vs"></div>
+  <div class="row"><a class="btn primary" href="#score-${esc(P.over)}">See my scorecard and detailed result</a><a class="btn" href="#recap-${esc(P.over)}">Recap</a>${P.quit ? '<button class="btn ghost" type="button" data-act="play-on">Go on with the case</button>' : `<a class="btn ghost" href="#play-${esc(P.id)}" data-act="play-again" data-id="${esc(P.id)}">Play it again</a>`}</div></section>`;
   const c = $('#pchat'), el = c.children[from]; c.scrollTop = el.offsetTop - c.offsetTop - 14;   // now that the panel has taken its space
   if (first) $('#pfoot h2').focus({ preventScroll: true });
   const id = P.over, vs = $('#play-vs'); Promise.resolve(saved).then(() => { vs.innerHTML = api.Versus.line(id); });
@@ -415,22 +431,23 @@ function playRecord() {
     if (who === 'n') { const last = notes[notes.length - 1]; if (last) last.note += '\n\nCoach: ' + text; continue; }
     if (who === 'i') { if (!(quiet && !ex && text.length < 60)) tx.push({ r: 'i', t: text, ...(ex ? { x: ex } : {}) }); quiet = false; continue; }
     const cue = cues[k++]; if (!cue) { quiet = true; continue; }
-    const t = turns[n++], ch = cue[2];
+    const t = turns[n++], ch = cue[2]; if (!t) break;
     tx.push({ r: 'c', t: t.skip ? 'You asked to see the answer.' : [t.t, t.n != null ? sumText(t.n, ch) : ''].filter(Boolean).join('\n'), ...(t.ok != null ? { ok: t.ok } : {}) });
-    notes.push({ i: tx.length - 1, note: text }); rows.push({ skill: cue[0], cue: cue[1], r: t.r, skip: t.skip, ok: t.ok });
+    notes.push({ i: tx.length - 1, note: text }); const r = t.r ?? (t.skip ? 1 : null); if (r != null) rows.push({ skill: cue[0], cue: cue[1], r, skip: t.skip, ok: t.ok }); if (t.r == null) break;
   }
   const scores = {}; for (const s of SKILLS) { const v = avg(rows.filter(x => x.skill === s.id).map(x => x.r)); scores[s.id] = v == null ? null : Math.round(v * 10) / 10; }
   const mean = avg(rows.map(x => x.r)), overall = Math.round(mean * 20) / 10, nums = rows.filter(x => x.ok != null), skips = rows.filter(x => x.skip).length;
+  const all = cues.filter(Boolean), rest = all.slice(turns.length), early = !!P.quit;   // what you didn’t reach, by skill only, so that it gives nothing away
   const line = x => `${skillName(x.skill)}, ${x.r} out of 5: “${x.cue}”`;
   const low = [...rows].filter(x => x.r <= 3).sort((a, b) => a.r - b.r), other = nextCase(m, overall), up = other && LEVELS.indexOf(other.difficulty) > LEVELS.indexOf(m.difficulty);
   return {
     kind: 'session', v: 1, id: newId(), date: dayKey(end), startedAt: end - Math.round((P.sec + P.rest) * 1000), endedAt: end, durationSec: Math.round(P.sec), extraSec: Math.round(P.rest),
-    mode: 'play', topic: m.topic, caseId: m.id, caseTitle: m.title, caseSrc: '', difficulty: m.difficulty, firm: '', hints: 0, scores, overall,
-    verdict: overall >= 8.5 ? 'Strong' : overall >= 7 ? 'Solid' : overall >= 5 ? 'Getting there' : 'Worth another go',
-    summary: ['These are your own ratings against a strong answer.', nums.length ? `You got ${nums.filter(x => x.ok).length} of ${plural(nums.length, 'number')} right.` : '', skips ? `You went straight to the answer ${skips === 1 ? 'once' : skips + ' times'}.` : ''].filter(Boolean).join(' '),
+    mode: 'play', topic: m.topic, caseId: m.id, caseTitle: m.title, caseSrc: '', difficulty: m.difficulty, firm: '', hints: 0, ...(early ? { early: 1, part: [rows.length, all.length] } : {}), scores, overall,
+    verdict: early ? 'Stopped early' : overall >= 8.5 ? 'Strong' : overall >= 7 ? 'Solid' : overall >= 5 ? 'Getting there' : 'Worth another go',
+    summary: [early ? `You answered ${rows.length} of ${all.length} questions, and this score covers only ${rows.length === 1 ? 'that one' : 'those'}.` : '', 'These are your own ratings against a strong answer.', nums.length ? `You got ${nums.filter(x => x.ok).length} of ${plural(nums.length, 'number')} right.` : '', skips ? `You went straight to the answer ${skips === 1 ? 'once' : skips + ' times'}.` : ''].filter(Boolean).join(' '),
     strengths: [...rows].filter(x => x.r >= 4).sort((a, b) => b.r - a.r).slice(0, 3).map(line),
     improvements: low.slice(0, 3).map((x, i) => line(x) + (i ? '' : ' Find the strong answer in the recap and say it out loud in your own words.')),
-    missed: m.takeaways.slice(0, 5), modelApproach: '', nextDrill: other ? `Play “${other.title}”. It’s the same type of case${up ? `, but ${other.difficulty.toLowerCase()}` : ''}, so you’ll see what has stuck.` : 'Play this one again in a week, without looking at the recap first.',
+    missed: early ? SKILLS.map(s => [s.name, rest.filter(c => c[0] === s.id).length]).filter(x => x[1]).map(([w, k]) => `${w}: ${plural(k, 'question')}`) : m.takeaways.slice(0, 5), modelApproach: '', nextDrill: early ? 'Play this case again and go all the way to the recommendation. Only a whole case shows how your parts fit together.' : other ? `Play “${other.title}”. It’s the same type of case${up ? `, but ${other.difficulty.toLowerCase()}` : ''}, so you’ll see what has stuck.` : 'Play this one again in a week, without looking at the recap first.',
     drill: null, brief: null, scratch: P.scratch.slice(0, 4000), transcript: tx, answerNotes: notes, noteLabel: 'A strong answer'
   };
 }
@@ -714,6 +731,9 @@ const acts = {
   'hub-topic'(t) { H.topic = t.dataset.k; for (const b of $$('[data-act=hub-topic]')) b.setAttribute('aria-pressed', String(b === t)); nameTab(); hubList(); },
   'hub-all'(t) { hub(t.dataset.k); nameTab(); showCases(); },
   'play-skip'() { answerTurn(true); },
+  'play-quit'() { quitPlay(); },
+  // Changed your mind: the scorecard goes away again, and you’re back at the same question.
+  'play-on'() { if (!P?.quit) return; const id = P.over; Object.assign(P, { over: null, quit: 0 }); api.deleteSession(id); savePlay(); play(P.id); },
   'play-talk'() { playTalk(); },
   async 'play-edit'() { await stopSpeaking(); pState('yours'); $('#cue-a')?.focus({ preventScroll: true }); },
   'play-num'(t) { $('#cue-n').value = t.dataset.v; answerTurn(false); },
@@ -779,33 +799,50 @@ addEventListener('pagehide', () => { if (S.view === 'play') leavePlay(); });
 /* ------------------------------------------------------------------ what the doubt chat may know */
 // Nothing here gives away an answer you haven’t reached: the chat is told what you can see and what you can’t.
 const HOLD = '\nThe student has NOT answered this yet. Do not reveal or confirm the answer: explain the idea behind it and give one small nudge.';
+// The steps of a case with the strong answers, as far as they have been answered. Without turns it’s an example that is read in full.
+function stepsOf(m, turns) {
+  const out = [], cues = CUES[m.id] || []; let q = '', k = 0, n = 0;
+  for (const [who, t] of m.flow || []) {
+    if (who === 'i') q = t;
+    else if (who === 'n') { const x = out[out.length - 1]; if (x && !x.open) x.n = t; }
+    else {
+      const cue = cues[k++]; if (!cue) continue; const turn = turns?.[n++]; if (turns && !turn) break;
+      out.push({ s: cue[0], i: cue[1], q, a: t, ...(turn ? { r: turn.r, off: !!cue[2] && !turn.skip && !turn.ok, open: turn.r == null } : {}) });
+    }
+  }
+  return out;
+}
+const numsIn = t => window.CK_SIM.numbers(String(t)).map(x => x.v);
+// title and text go along to an AI, ask are questions to start with, and page is what CaseKraft’s own tutor works with (know.js).
 function context(v) {
   if (v === 'play' && P) {
-    const now = P.pos < P.m.flow.length && !P.turns[P.n] ? P.cues[P.k] : null;
-    return { title: P.m.title, text: `The student is playing a written case as the candidate. This is everything they have seen so far.\nPROMPT: ${P.m.prompt}\n${P.shown.map(([w, t]) => w + ': ' + t).join('\n').slice(-9000)}${now ? `\nTHEIR NEXT STEP: ${now[1]}${HOLD}` : ''}`, ask: now ? ['Give me a nudge for this step', 'What is the interviewer looking for here?', 'Explain the last strong answer in simpler words'] : ['Where did I lose the most ground?', 'Explain the maths step by step', 'How else could this case be structured?'] };
+    const now = !P.quit && P.pos < P.m.flow.length && !P.turns[P.n] ? P.cues[P.k] : null;   // after “Quit and score” there is no next step, and the rest stays unseen
+    return { title: P.m.title, text: `The student is playing a written case as the candidate. This is everything they have seen so far.\nPROMPT: ${P.m.prompt}\n${P.shown.map(([w, t]) => w + ': ' + t).join('\n').slice(-9000)}${now ? `\nTHEIR NEXT STEP: ${now[1]}${HOLD}` : ''}`, ask: now ? ['Give me a nudge for this step', 'What is the interviewer looking for here?', 'Explain the last strong answer in simpler words'] : ['Where did I lose the most ground?', 'Explain the maths step by step', 'How else could this case be structured?'],
+      page: { kind: 'play', topic: P.m.topic, industry: P.m.industry, skill: now ? now[0] : '', hold: !!now, over: !!P.quit || P.pos >= P.m.flow.length, steps: stepsOf(P.m, P.turns), take: P.quit ? [] : P.m.takeaways, q: P.m.prompt, see: [P.m.prompt, ...P.shown.filter(x => x[0] !== 'Student').map(x => x[1])], ...(now?.[0] === 'math' ? { sum: numsIn([P.m.prompt, ...P.shown.map(x => x[1])].join(' . ')), ans: now[2]?.v } : {}) } };
   }
   if (v === 'drill' && D) {
     const x = D.item;
-    if (D.page === 'structure') return { title: x.title, text: `A structure drill. Question: ${x.q}\n${x.o.map((o, i) => `Tree ${i + 1}: ${o.t.map(([b, p]) => b + ' (' + p.join(', ') + ')').join('; ')}${D.pick != null ? ` | ${i ? 'weaker' : 'best'}: ${o.why}` : ''}`).join('\n')}${D.pick == null ? HOLD + ' The trees are not shown to the student in this order, so don’t call one the first or the best.' : ''}`, ask: D.pick == null ? ['What makes a good structure here?', 'What does MECE mean?'] : ['Why is the best tree better?', 'Could I have used another framework?', 'How would I say this out loud?'] };
-    if (D.page === 'exhibit') { const c = x.chart; return { title: x.title, text: `A chart drill. ${x.ctx}\nChart: ${c.title}\n${c.p ? c.p.map(p => `${p[0]}: ${p[1]} (${c.xl}), ${p[2]} (${c.yl})`).join('\n') : c.x.map((k, i) => k + ': ' + c.s.map(q => q[0] + ' ' + q[1][i]).join(', ')).join('\n')}${D.pick == null ? HOLD : '\n' + x.o.map((o, i) => `${i ? 'Weaker' : 'Best'} answer: ${o[0]} (${o[1]})`).join('\n')}\nSum: ${x.calc.q}${D.calc == null ? HOLD : ' Answer: ' + x.calc.how}`, ask: D.pick == null ? ['How do I read this kind of chart?', 'What should I look for first?'] : ['Why is the best answer better?', 'Show me the sum step by step', 'What would I ask next?'] }; }
-    if (D.page === 'guess') return { title: x.q, text: `A guesstimate: ${x.q} Approach: ${x.way}.${D.own ? '\nThe student’s own chain: ' + D.own : ''}${D.step ? `\nChain shown to the student: ${x.f.map(f => f[1] + ' ' + f[0] + (D.step === 2 ? ` (we used ${f[2]} ${f[3]}: ${f[4]})` : '')).join('; ')}` : ''}${D.step === 2 ? `\nOur estimate: ${sig(oursOf(x))} ${x.u}. Check: ${x.check} What matters most: ${x.moves}\nThe student’s numbers: ${D.vals.map(q => isFinite(q) ? q : 'blank').join(', ')}` : HOLD}`, ask: D.step === 2 ? ['Is my number for the first line fair?', 'Show me another way to estimate this', 'How would I say this out loud?'] : ['How do I start a guesstimate like this?', 'Demand side or capacity: which fits here?'] };
-    if (D.page === 'maths' && D.qs && !D.rec) { const i = D.ans.length - (D.show ? 1 : 0), q = D.qs[i]; return { title: 'Maths sprint', text: `A mental-maths question: ${q.q}${D.show ? ` Answer: ${n0(q.v)} ${q.u}. Method: ${q.how}` : HOLD}`, ask: D.show ? ['Explain this method slowly', 'Give me three more like this'] : ['Which method fits this question?'] }; }
-    return { title: 'Drills', text: 'The student is on a list of drills: structures, charts, guesstimates and mental maths.', ask: ['Which drill should I do first?', 'How do I get faster at mental maths?'] };
+    if (D.page === 'structure') return { title: x.title, text: `A structure drill. Question: ${x.q}\n${x.o.map((o, i) => `Tree ${i + 1}: ${o.t.map(([b, p]) => b + ' (' + p.join(', ') + ')').join('; ')}${D.pick != null ? ` | ${i ? 'weaker' : 'best'}: ${o.why}` : ''}`).join('\n')}${D.pick == null ? HOLD + ' The trees are not shown to the student in this order, so don’t call one the first or the best.' : ''}`, ask: D.pick == null ? ['What makes a good structure here?', 'What does MECE mean?'] : ['Why is the best tree better?', 'Could I have used another framework?', 'How would I say this out loud?'], page: { kind: 'drill', page: 'structure', topic: x.topic, hold: D.pick == null, q: x.q, ...(D.pick == null ? {} : { why: x.o.map(o => o.why), best: x.o[0].t.map(b => b[0]) }) } };
+    if (D.page === 'exhibit') { const c = x.chart; return { title: x.title, text: `A chart drill. ${x.ctx}\nChart: ${c.title}\n${c.p ? c.p.map(p => `${p[0]}: ${p[1]} (${c.xl}), ${p[2]} (${c.yl})`).join('\n') : c.x.map((k, i) => k + ': ' + c.s.map(q => q[0] + ' ' + q[1][i]).join(', ')).join('\n')}${D.pick == null ? HOLD : '\n' + x.o.map((o, i) => `${i ? 'Weaker' : 'Best'} answer: ${o[0]} (${o[1]})`).join('\n')}\nSum: ${x.calc.q}${D.calc == null ? HOLD : ' Answer: ' + x.calc.how}`, ask: D.pick == null ? ['How do I read this kind of chart?', 'What should I look for first?'] : ['Why is the best answer better?', 'Show me the sum step by step', 'What would I ask next?'], page: { kind: 'drill', page: 'exhibit', hold: D.pick == null, why: D.pick == null ? [] : x.o.map(o => o[1]), ...(D.calc == null ? { sum: c.p ? c.p.flatMap(p => p.slice(1)) : c.s.flatMap(q => q[1]), ans: x.calc.v } : { how: x.calc.how }) } }; }
+    if (D.page === 'guess') return { title: x.q, text: `A guesstimate: ${x.q} Approach: ${x.way}.${D.own ? '\nThe student’s own chain: ' + D.own : ''}${D.step ? `\nChain shown to the student: ${x.f.map(f => f[1] + ' ' + f[0] + (D.step === 2 ? ` (we used ${f[2]} ${f[3]}: ${f[4]})` : '')).join('; ')}` : ''}${D.step === 2 ? `\nOur estimate: ${sig(oursOf(x))} ${x.u}. Check: ${x.check} What matters most: ${x.moves}\nThe student’s numbers: ${D.vals.map(q => isFinite(q) ? q : 'blank').join(', ')}` : HOLD}`, ask: D.step === 2 ? ['Is my number for the first line fair?', 'Show me another way to estimate this', 'How would I say this out loud?'] : ['How do I start a guesstimate like this?', 'Demand side or capacity: which fits here?'], page: { kind: 'drill', page: 'guess', hold: D.step !== 2, guess: x.id, way: x.way, q: x.q } };
+    if (D.page === 'maths' && D.qs && !D.rec) { const i = D.ans.length - (D.show ? 1 : 0), q = D.qs[i]; return { title: 'Maths sprint', text: `A mental-maths question: ${q.q}${D.show ? ` Answer: ${n0(q.v)} ${q.u}. Method: ${q.how}` : HOLD}`, ask: D.show ? ['Explain this method slowly', 'Give me three more like this'] : ['Which method fits this question?'], page: { kind: 'drill', page: 'maths', hold: !D.show, ...(D.show ? { how: q.how } : { sum: numsIn(q.q), ans: q.v }) } }; }
+    return { title: 'Drills', text: 'The student is on a list of drills: structures, charts, guesstimates and mental maths.', ask: ['Which drill should I do first?', 'How do I get faster at mental maths?'], page: { kind: 'drill', page: 'list', ...api.weakest() } };
   }
-  if (v === 'books') return { title: 'Casebooks', text: 'The page lists casebooks from top business schools:\n' + SCHOOLS.map(s => `${s.n}: ${s.b.map(e => `${e.e} (${e.s === 'm' ? 'members only' : e.s === 'x' ? 'no public copy' : e.h}) ${e.t || ''}`).join('; ')}`).join('\n').slice(0, 9000), ask: ['Which three casebooks should I start with?', 'How should I use a casebook with a partner?'] };
-  if (v === 'finder') { const cs = found(); return { title: 'Case finder', text: `The page lists ${cs.length} cases from 12 Indian casebooks that match the student’s filters. The first ones:\n${cs.slice(0, 60).map(c => [c[0], TOPIC[c[1]].name, LEVEL[c[3]] || '', c[4]].filter(Boolean).join(' | ')).join('\n')}`, ask: ['Which of these should I do first?', 'What do BCG cases usually look like?'] }; }
-  if (v === 'progress' && Store.sessions.length) { const won = Object.fromEntries(api.Versus.matches().map(m => [m.id, `, ${m.all} points${m.prev ? ` (${{ won: 'won', lost: 'lost', draw: 'drew' }[m.res]} against ${m.prev.all})` : ' (first of its kind)'}`])); return { title: 'Your progress', text: 'The page is a game: each session earns points and is a match against the student’s last session of the same kind (live interview, written case, maths sprint or spoken quiz).\n' + api.Versus.summary() + '\nThe student’s last sessions:\n' + Store.sessions.slice(-12).map(s => `${s.date} ${s.caseTitle} (${TOPIC[s.topic]?.name || ''}, ${s.mode}): ${s.overall == null ? 'not scored' : fmt1(s.overall) + ' out of 10'}${won[s.id] || ''}${s.scores ? '; ' + SKILLS.map(k => k.name + ' ' + (s.scores[k.id] ?? 'n/a')).join(', ') : ''}${s.improvements?.length ? '; to fix: ' + s.improvements[0] : ''}`).join('\n').slice(0, 9000), ask: ['What should I work on this week?', 'How do I beat my last score?', 'Am I ready for a real interview?'] }; }
+  if (v === 'books') return { title: 'Casebooks', text: 'The page lists casebooks from top business schools:\n' + SCHOOLS.map(s => `${s.n}: ${s.b.map(e => `${e.e} (${e.s === 'm' ? 'members only' : e.s === 'x' ? 'no public copy' : e.h}) ${e.t || ''}`).join('; ')}`).join('\n').slice(0, 9000), ask: ['Which three casebooks should I start with?', 'How should I use a casebook with a partner?'],
+    page: { kind: 'books', free: SCHOOLS.flatMap(s => s.b.filter(e => e.u && /[oh]/.test(e.s) && !e.q && !/page/i.test(e.e)).slice(0, 1).map(e => `${s.n}, ${e.e} (${e.h})`)).slice(0, 3) } };
+  if (v === 'finder') { const cs = found(); return { title: 'Case finder', text: `The page lists ${cs.length} cases from 12 Indian casebooks that match the student’s filters. The first ones:\n${cs.slice(0, 60).map(c => [c[0], TOPIC[c[1]].name, LEVEL[c[3]] || '', c[4]].filter(Boolean).join(' | ')).join('\n')}`, ask: ['Which of these should I do first?', 'What do BCG cases usually look like?'], page: { kind: 'finder' } }; }
+  if (v === 'progress' && Store.sessions.length) { const won = Object.fromEntries(api.Versus.matches().map(m => [m.id, `, ${m.all} points${m.prev ? ` (${{ won: 'won', lost: 'lost', draw: 'drew' }[m.res]} against ${m.prev.all})` : ' (first of its kind)'}`])); return { title: 'Your progress', text: 'The page is a game: each session earns points and is a match against the student’s last session of the same kind (live interview, written case, maths sprint or spoken quiz).\n' + api.Versus.summary() + '\nThe student’s last sessions:\n' + Store.sessions.slice(-12).map(s => `${s.date} ${s.caseTitle} (${TOPIC[s.topic]?.name || ''}, ${s.mode}): ${s.overall == null ? 'not scored' : fmt1(s.overall) + ' out of 10'}${won[s.id] || ''}${s.scores ? '; ' + SKILLS.map(k => k.name + ' ' + (s.scores[k.id] ?? 'n/a')).join(', ') : ''}${s.improvements?.length ? '; to fix: ' + s.improvements[0] : ''}`).join('\n').slice(0, 9000), ask: ['What should I work on this week?', 'How do I beat my last score?', 'Am I ready for a real interview?'], page: { kind: 'progress', ...api.weakest() } }; }
   return null;
 }
 
 return {
   home, hub, showCases, play, leavePlay, drill, isDrill, books, finder, plan, context, acts, voiceReady,
-  mic(on) { if (P?.pan === 'cue') pState(on ? 'listening' : 'yours'); },
+  mic(on, msg) { if (P?.pan === 'cue') pState(on ? 'listening' : 'yours', msg); },
   micFailed(t) { if (S.view !== 'play' || !$('#p-talk')) return false; pState('yours', t); return true; },
   space() { if (P?.pan !== 'cue' || !$('#p-talk')) return false; playTalk(); return true; },
   quiet() { if (P?.v !== 'speaking' || !$('#pfoot .talks')) return false; api.hush(); pState('yours'); return true; },
   dataChanged(v) { if (v === 'home') { if (!$('#hero-sheet')?.contains(document.activeElement)) home(); } else if (v === 'hub') hub(); else if (v === 'learn') redrawPlans(); },
   aiChanged() { if (S.view === 'hub') hub(); },
-  parts: { chartSvg, oursOf, SUMS, found, playRecord, shelf }
+  parts: { chartSvg, oursOf, SUMS, found, playRecord, shelf, stepsOf }
 };
 };

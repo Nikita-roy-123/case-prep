@@ -22,8 +22,10 @@ const HARD = { Easy: 0, Moderate: .25, Challenging: .5 }, GOOD = 6, MOST = 15, S
 // The minutes a case should take. A written one has them next to its title.
 const minutesOf = s => (s.mode === 'play' && MOCKS.find(x => x.id === s.caseId)?.minutes) || (s.topic === 'guesstimate' ? 15 : { Easy: 20, Challenging: 30 }[s.difficulty] || 25);
 const used = s => Math.ceil((s.durationSec || 0) / 60);
+// A written case that was stopped earns points for the share of it that was played.
+const partOf = s => s.part?.[1] ? s.part[0] / s.part[1] : 1, share = s => s.part?.[1] ? `${s.part[0]} of ${s.part[1]} answers` : '';
 function pointsOf(s, kind = kindOf(s)) {
-  const ans = Math.round(s.overall * 10), sec = s.durationSec || 0, good = s.overall >= GOOD && sec > 0;
+  const ans = Math.round(s.overall * 10 * partOf(s)), sec = s.durationSec || 0, good = s.overall >= GOOD && sec > 0;
   if (kind === 'quiz') return { ans, hard: 0, fast: 0, all: ans };
   if (kind === 'sprint') { const fast = good ? Math.max(0, Math.floor((SPRINT - sec) / 5)) : 0; return { ans, hard: 0, fast, all: ans + fast }; }
   const mins = minutesOf(s), spare = sec ? mins - used(s) : 0, hard = Math.round(ans * (HARD[s.difficulty] || 0)), fast = good && !s.early ? clamp(spare, 0, MOST) : 0;
@@ -35,11 +37,11 @@ function factsOf(m) {
   if (m.kind === 'quiz') return { ans: s.drill ? `${s.drill.correct} of ${s.drill.total}` : `${ten(m.score, m)} out of 10` };
   if (m.kind === 'sprint') return { ans: `${s.drill?.correct ?? m.score} of ${s.drill?.total || 10}`, fast: s.durationSec ? clock(s.durationSec) : 'No time saved' };
   const none = p.spare > 0 && !p.fast ? (s.early ? ', but you stopped early' : `, but it counts from a ${GOOD}`) : '';
-  return { ans: `${ten(m.score)} out of 10`, hard: s.difficulty || 'No level set', fast: s.durationSec ? `${used(s)} of ${p.mins} min${none}` : 'No time saved' };
+  return { ans: `${ten(m.score)} out of 10${s.part ? `, ${share(s)}` : ''}`, hard: s.difficulty || 'No level set', fast: s.durationSec ? `${used(s)} of ${p.mins} min${none}` : 'No time saved' };
 }
 // In words, for the end of an interview: 74 for your answers, 19 for a moderate case, and so on.
 function receipt(m) {
-  const { p, s } = m, out = [m.kind === 'sprint' ? `${p.ans} for ${plural(s.drill?.correct ?? m.score, 'right answer')}` : `${p.ans} for your answers`];
+  const { p, s } = m, out = [m.kind === 'sprint' ? `${p.ans} for ${plural(s.drill?.correct ?? m.score, 'right answer')}` : `${p.ans} for ${s.part ? share(s) : 'your answers'}`];
   if (p.hard) out.push(`${p.hard} for ${aCase(s.difficulty)} case`);
   if (p.fast) out.push(m.kind === 'sprint' ? `${p.fast} for finishing in ${clock(s.durationSec)}` : `${p.fast} for ${p.spare > MOST ? 'finishing with plenty of time to spare' : `${minutes(p.spare)} to spare`}`);
   return andList(out);

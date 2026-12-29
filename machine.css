@@ -263,6 +263,10 @@ table.vst tbody td:is(.hc,.s10){border:0;padding:6px 10px 8px;min-height:54px;fo
 @media(max-width:480px){.cards{grid-template-columns:minmax(0,1fr);gap:12px}}
 @media(max-width:351px){.ed-screen,.race .ed-screen{--z:1.75}.pair .pt{font-size:60px}
 .sums,.sums :is(thead,tbody){display:block}.sums tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 40px}.sums thead th:first-child{display:none}.sums tbody th{grid-column:1/-1;padding-bottom:0}.sums td{border-top:0;padding-top:6px}.sums i{display:inline-block;margin:0 8px 0 0}}
+/* narrower than a phone, such as a window beside another one */
+@media(max-width:319px){.ed-screen,.race .ed-screen{--z:1.5}.ed-panel .ed-screen{--z:1.25}
+.stage .ed-side,.poster .ed-side{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.stage .ed-text{min-height:0}
+.stage .ed-dial,.poster .ed-dial{grid-column:1;grid-row:auto;justify-self:center;margin:18px 0 16px}.poster .seg.col{grid-template-columns:repeat(2,auto)}}
 
 /* ---------- the two effects from React Bits (fx.js) */
 .fx-wait{visibility:hidden}

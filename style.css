@@ -775,5 +775,5 @@ form.say,.cms+.say,.hole .say{display:grid;gap:12px;margin:0 0 24px}form.say>*{m
 #priv h2{font-size:37.33px;margin:1.4em 0 .35em}#priv p{max-width:42em}.cnts{font-weight:600}#priv .muted:empty{display:none}
 
 /* narrower than any phone: a small pane next to something else */
-@media(max-width:319px){claude-header{gap:0 6px;padding-inline:8px}.mel{padding:0 8px 0 5px}.mel span{max-width:54px}.tabs{gap:0}.tabs a{padding:3px 1px 0;font-size:12.5px}table.t{font-size:14px}table.t :is(th,td){padding-right:8px}.ivbar{padding-inline:8px;gap:5px}.ivbar .btn{padding-inline:6px;font-size:13px}.ivbar .clock{font-size:26px}.askbtn{padding:0 12px 3px}.askbtn span{display:none}.crow .acts{gap:0 16px}}
+@media(max-width:319px){claude-header{gap:0 6px;padding-inline:8px}.brand{font-size:28px;gap:8px}.brand svg{width:24px;height:18px}.mel{padding:0 8px 0 5px}.mel span{max-width:54px}.tabs{gap:0}.tabs a{padding:3px 1px 0;font-size:12px}table.t{font-size:14px}table.t :is(th,td){padding-right:8px}.ivbar{padding-inline:8px;gap:5px}.ivbar .btn{padding-inline:6px;font-size:13px}.ivbar .clock{font-size:26px}.askbtn{padding:0 12px 3px}.askbtn span{display:none}.crow .acts{gap:0 16px}.seg button{padding-inline:4px;font-size:13.5px}.tiles{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.tile{min-height:0}.btn{max-width:100%}}
 #case-h{margin:0 0 14px}

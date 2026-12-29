@@ -62,7 +62,7 @@ const TOPICS = [
   { id: 'fundamentals', name: 'Fundamentals', note: 'A spoken quiz on method, finance and maths', lesson: 'flow', drillOnly: true },
   { id: 'mixed', name: 'Surprise me', note: 'Any type of case', lesson: 'how-to-use' }
 ];
-const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t]));
+const TOPIC = Object.fromEntries(TOPICS.map(t => [t.id, t])), M = window.CK_MACHINE;   // the pictures
 const CASE_TOPICS = TOPICS.filter(t => !t.drillOnly && t.id !== 'mixed').map(t => t.id);
 const SKILLS = [
   { id: 'clarifying', name: 'Clarifying', lesson: 'clarify' },
@@ -513,7 +513,7 @@ async function hearVoice() {
 }
 
 // “Hear it” next to a strong answer: the second voice reads it. Press it again to stop.
-const HEAR = '<button class="btn small hearb" type="button" data-act="hear-this"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Hear it</span></button>';
+const HEAR = '<button class="btn small hearb" type="button" data-act="hear-this"><svg viewBox="0 0 10 9" width="18" height="16.2" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h1v9h-1zM3 1h1v7h-1zM8 1h1v1h-1zM1 2h2v5h-2zM6 2h1v1h-1zM9 2h1v5h-1zM0 3h1v3h-1zM7 3h1v3h-1zM6 6h1v1h-1zM8 7h1v1h-1z"/></svg><span>Hear it</span></button>';
 const secondVoice = () => ({ ...VO.set, ...VO.mouth.other(VO.set.voice) });
 let heardBtn = null;
 async function hearThis(b) {
@@ -563,7 +563,7 @@ function showView(v, id) {
   // A finished interview stays on its page until you set up another one or go back to Practice.
   if (v === 'hub' && S.run?.status === 'ended') S.run = null;
   const last = S.view === 'play' || S.view === 'mock' ? S.lastCase : '';
-  S.view = v; document.body.dataset.room = v === 'progress' || (v === 'drill' && id === 'maths') ? 'machine' : '';   // the pages of the games machine (machine.css)
+  S.view = v;
   for (const x of VIEWS) $('#v-' + x).classList.toggle('hide', x !== v);
   for (const a of $$('.tabs a, #me-link')) { if (a.dataset.v === (TAB[v] || v)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   document.body.classList.toggle('running', v === 'play'); setHH(); $('meta[name=theme-color]').content = getComputedStyle($('claude-header')).backgroundColor;
@@ -613,7 +613,7 @@ function renderLearnNav() {
     const ls = m.lessons.filter(hit); if (!ls.length) continue;
     html += `<div class="mod"><h4>${esc(m.title)}</h4>` + ls.map(l => `<a href="#lesson-${esc(l.id)}" aria-current="${l.id === S.lesson}">${tickHtml(Store.learned.has(l.id))}<span>${esc(l.title)}</span></a>`).join('') + `</div>`;
   }
-  nav.innerHTML = (q ? '' : `<p class="sdone muted">${lessonsDone()} of ${LESSONS.length} lessons done</p>`) + (html || '<p class="muted">No lesson mentions that.</p>');
+  nav.innerHTML = (q ? '' : `<div class="sdone">${lessonsDone()} of ${LESSONS.length} lessons done<div class="meter" aria-hidden="true"><i style="width:${lessonsDone() / LESSONS.length * 100}%"></i></div></div>`) + (html || '<p class="muted">No lesson mentions that.</p>');
   $('#lesson-select').innerHTML = MODS.map(m => [m, m.lessons.filter(hit)]).filter(x => x[1].length).map(([m, ls]) => `<optgroup label="${esc(m.title)}">` + ls.map(l => `<option value="${esc(l.id)}" ${l.id === S.lesson ? 'selected' : ''}>${Store.learned.has(l.id) ? '✓ ' : ''}${esc(l.title)}</option>`).join('') + '</optgroup>').join('') || '<option>No lesson mentions that</option>';
 }
 // The contents page: every module with its lessons, and where you stopped.
@@ -623,15 +623,15 @@ function renderOverview() {
   const min = LESSONS.reduce((a, l) => a + (l.min || 4), 0);
   el.innerHTML = `<h1>Lessons</h1><p class="lead" style="max-width:40em">${LESSONS.length} short lessons, about ${Math.round(min / 60)} hours in all. You don’t need every one: the <a href="#lesson-plan">14-day plan</a> picks the ones that matter most.</p>
   <div class="row" style="margin:0 0 8px"><div class="meter" style="flex:1 1 220px;max-width:420px" role="img" aria-label="${done} of ${LESSONS.length} lessons done"><i style="width:${done / LESSONS.length * 100}%"></i></div><span class="muted">${done} of ${LESSONS.length} done</span>${next ? `<a class="btn primary" href="#lesson-${esc(next.id)}">${done || last ? 'Go on with' : 'Start with'} “${esc(next.title)}”</a>` : ''}</div>
-  <div class="mods">${MODS.map(m => `<section class="modx"><h2>${esc(m.title)}</h2><p class="muted" style="margin:0">${esc(m.blurb)}</p><ol>${m.lessons.map(l => `<li><a href="#lesson-${esc(l.id)}">${tickHtml(Store.learned.has(l.id))}<span>${esc(l.title)}</span><span class="m">${l.min || 4} min</span></a></li>`).join('')}</ol></section>`).join('')}</div>`;
+  <div class="mods">${MODS.map(m => `<section class="modx"><h2>${M.sign(m.id)}${esc(m.title)}</h2><p class="muted" style="margin:0">${esc(m.blurb)}</p><ol>${m.lessons.map(l => `<li><a href="#lesson-${esc(l.id)}">${tickHtml(Store.learned.has(l.id))}<span>${esc(l.title)}</span><span class="m">${l.min || 4} min</span></a></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
 function openLesson(id) {
   const l = LESSON[id]; if (!l) return;
   S.lesson = id; LS.set('cpd.lesson', id);
   const i = LESSONS.findIndex(x => x.id === id), prev = LESSONS[i - 1], next = LESSONS[i + 1];
   const el = $('#lesson');
-  el.innerHTML = `<div class="crumb"><span class="tolist"><a href="#learn">Lessons</a> · </span>${esc(l.mod.title)}</div><h1>${esc(l.title)}</h1><div class="lmeta" id="lmeta"></div><div class="lbody">${l.html}</div>
-  <nav class="lnav" aria-label="More lessons">${prev ? `<a class="btn ghost" href="#lesson-${esc(prev.id)}">← ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn dark" href="#lesson-${esc(next.id)}">${esc(next.title)} →</a>` : ''}</nav><section id="lesson-talk"></section>`;
+  el.innerHTML = `${M.head(l.id, `<div class="crumb"><span class="tolist"><a href="#learn">Lessons</a> · </span>${esc(l.mod.title)}</div><h1>${esc(l.title)}</h1><div class="lmeta" id="lmeta"></div>`)}<div class="lbody">${l.html}</div>
+  <nav class="lnav" aria-label="More lessons">${prev ? `<a class="btn ghost" href="#lesson-${esc(prev.id)}">← ${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="btn primary" href="#lesson-${esc(next.id)}">${esc(next.title)} →</a>` : ''}</nav><section id="lesson-talk"></section>`;
   Talk.box($('#lesson-talk'), 'lesson-' + id);
   for (const t of $$('.lbody table.t', el)) { if (t.closest('.two')) continue; const w = document.createElement('div'); w.className = 'tbl'; w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Table'); t.replaceWith(w); w.append(t); }
   let box = $('.cases', el);
@@ -682,14 +682,14 @@ function renderCaseChips() {
       if (n) rows.push(`<button class="casechip" type="button" data-act="find-type" data-type="${esc(topic)}"><span><b>${n} more in the casebooks</b><span class="m">Find one by level, sector or firm</span></span><span class="go">Find one</span></button>`);
     }
   }
-  box.innerHTML = rows.length ? '<h2 class="chipsh">Practise this</h2>' + rows.join('') : '';
+  box.innerHTML = rows.length ? `<h2 class="chipsh">Practise this</h2><div class="casebox">${rows.join('')}</div>` : '';
 }
 function mockChip(m) {
   return `<div class="casechip"><span><b>${esc(m.title)}</b><span class="m">${esc([m.difficulty, m.style, m.minutes + ' min'].filter(Boolean).join(' · '))}${completed(m.id) ? ` <span class="cmp">${esc(completedText(m.id))}</span>` : ''}</span></span><span><a class="go" href="#play-${esc(m.id)}" aria-label="Play: ${esc(m.title)}">Play</a><a class="go" href="#mock-${esc(m.id)}" aria-label="Read: ${esc(m.title)}">Read</a></span></div>`;
 }
 const allCases = topic => rowLink('#practice-' + topic, `All ${casesOf(topic).length} ${topicWord(topic)}${topic === 'guesstimate' ? 's' : ' cases'} to play`, `${plural(casesOf(topic).filter(m => completed(m.id)).length, 'case').replace(/^0 cases/, 'None')} completed so far`, 'See all');
 const rowLink = (href, title, sub, go) => `<a class="casechip" href="${esc(href)}"><span><b>${esc(title)}</b><span class="m">${esc(sub)}</span></span><span class="go">${esc(go)}</span></a>`;
-const tickHtml = on => `<span class="tick ${on ? 'on' : ''}" aria-hidden="true">${on ? '✓' : ''}</span>${on ? '<span class="sr">Done: </span>' : ''}`;
+const tickHtml = on => `<span class="tick ${on ? 'on' : ''}" aria-hidden="true"></span>${on ? '<span class="sr">Done: </span>' : ''}`;
 const stoppedPlay = id => Store.sessions.filter(s => s.mode === 'play' && s.caseId === id && s.early && s.overall != null).sort((a, b) => b.startedAt - a.startedAt)[0] || null;   // ended with “Quit and score”
 const bestPlay = id => Store.sessions.filter(s => s.mode === 'play' && s.caseId === id && !s.early && s.overall != null).sort((a, b) => b.overall - a.overall)[0] || null;
 // A case is completed once you have played it to the end. You can also tick it off yourself, or take the tick away.
@@ -697,7 +697,7 @@ const completed = id => { const t = LS.get('ck.done', {})['m-' + id]; return t !
 const setCompleted = (id, on) => keep('done', 'm-' + id, on === !!bestPlay(id) ? null : on ? 1 : 0);
 const completedText = id => { const b = bestPlay(id); return b ? `Completed ${dayLabel(b.date).replace(/^(Today|Yesterday)$/, x => x.toLowerCase())}, ${fmt1(b.overall)} out of 10` : 'Completed'; };
 function renderMockLib() {
-  for (const box of $$('#lesson .mocklib')) box.innerHTML = CASE_TOPICS.map(t => `<h3>${esc(TOPIC[t].name)}</h3>` + onePerLevel(casesOf(t)).map(mockChip).join('') + allCases(t)).join('');
+  for (const box of $$('#lesson .mocklib')) box.innerHTML = CASE_TOPICS.map(t => `<h3 class="kd">${M.sign(t)}${esc(TOPIC[t].name)}</h3><div class="casebox">${onePerLevel(casesOf(t)).map(mockChip).join('')}${allCases(t)}</div>`).join('');
 }
 
 /* ------------------------------ MOCK CASES ------------------------------ */
@@ -705,7 +705,7 @@ function renderMockLib() {
 function caseHere(id, box) {
   const m = MOCK[id], at = location.hash, here = () => location.hash === at && box.contains($('.waitc', box)); S.lastCase = id;
   if (m.flow) return true;
-  const show = html => { box.innerHTML = `<div class="waitc"><div class="crumb"><a href="#practice-${m.topic}">← ${esc(TOPIC[m.topic].name)}</a></div><h1>${esc(m.title)}</h1>${html}</div>`; };
+  const show = html => { box.innerHTML = `<div class="waitc">${M.head(m.topic, `<div class="crumb"><a href="#practice-${m.topic}">← ${esc(TOPIC[m.topic].name)}</a></div><h1>${esc(m.title)}</h1>`)}${html}</div>`; };
   show('<p class="loading" role="status">Opening the case…</p>');
   window.CK_TEXT(m.topic).then(() => { if (here()) route(); }, () => { if (here()) show('<p role="alert">This case didn’t load. Check your connection, then try again.</p><div class="row"><button class="btn primary" type="button" data-act="case-again">Try again</button></div>'); });
   return false;
@@ -729,7 +729,7 @@ function openMock(id) {
     return msg + (ex && m.exhibits?.[ex] ? exhibitHtml(m.exhibits[ex]) : '');
   }).join('');
   const meta = [TOPIC[m.topic]?.name, m.difficulty, m.style, m.industry, m.minutes ? 'about ' + m.minutes + ' min' : ''].filter(Boolean).join(' · ');
-  $('#mock').innerHTML = `<div class="crumb"><a href="#practice-${esc(m.topic)}">← ${esc(TOPIC[m.topic].name)}</a></div><h1>${esc(m.title)}</h1><p class="muted">${esc(meta)}</p>
+  $('#mock').innerHTML = `${M.head(m.topic, `<div class="crumb"><a href="#practice-${esc(m.topic)}">← ${esc(TOPIC[m.topic].name)}</a></div><h1>${esc(m.title)}</h1><p class="muted">${esc(meta)}</p>`)}
   <div class="banner" id="mock-done">${mockDone(m.id)}</div>
   <div class="mprompt"><b>${guess ? 'The question' : 'The case'}</b>${esc(m.prompt)}</div>
   <div class="tx" role="group" aria-label="Interview transcript">${lines}</div>
@@ -901,7 +901,7 @@ function renderPractice() {
   renderTopics(); renderModeSeg(); renderResume(); renderAIBanner(); renderReco();
 }
 function renderTopics() {
-  $('#topic-grid').innerHTML = TOPICS.map(t => `<button type="button" data-act="topic" data-topic="${t.id}" aria-pressed="${S.practice.topic === t.id}"><b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`).join('');
+  $('#topic-grid').innerHTML = TOPICS.map(t => `<button type="button" data-act="topic" data-topic="${t.id}" aria-pressed="${S.practice.topic === t.id}">${M.sign(t.id)}<b>${esc(t.name)}</b><span>${esc(t.note)}</span></button>`).join('');
 }
 function renderModeSeg() {
   const p = S.practice, drillOnly = TOPIC[p.topic]?.drillOnly;
@@ -1792,7 +1792,7 @@ function renderScore() {
   else if (s.unscored) body = `<div class="wait"><h2>No scorecard yet</h2><p>${job?.err ? esc(job.err) : 'This interview was saved before it was scored. Nothing is lost.'}</p></div><div class="row"><button class="btn primary" type="button" data-act="score-now" data-id="${esc(s.id)}">Score it now</button><button class="btn" type="button" data-act="self-score" data-id="${esc(s.id)}">Score it myself</button>${recap}</div>`;
   else body = resultBody(s, skillBaseline(s.startedAt, s.id)) + `<div class="row" style="margin-top:26px">${recap}${s.brief ? `<button class="btn" type="button" data-act="show-brief" data-id="${esc(s.id)}">See the model solution</button><button class="btn ghost" type="button" data-act="redo" data-id="${esc(s.id)}">Try this case again</button>` : ''}${againBtn(s)}</div>${rescoreHtml(s, job)}${Own.saidHtml(s)}${heardHtml(s)}${spokeHtml(s)}${secondHtml(s)}${kindHtml(s)}`;
   const talk = s.mode === 'play' && MOCK[s.caseId] && !s.unscored ? 'case-' + s.caseId : '', had = $('#score-talk');   // a comment you’re writing stays when the page is drawn again
-  box.innerHTML = `${crumb}<h1>${esc(s.caseTitle)}</h1><p class="muted">${esc(metaOf(s))}</p>${Own.note(s.id)}${Versus.line(s.id)}${body}<p class="credit">Did something go wrong here, or do you have an idea? <a href="#feedback" data-act="feedback">Give feedback</a></p><p class="credit"><button class="link" type="button" data-act="del-session" data-id="${esc(s.id)}">Delete this session</button></p>${talk ? '<section id="score-talk"></section>' : ''}`;
+  box.innerHTML = `${M.head(s.caseId === 'maths' ? 'maths' : s.topic, `${crumb}<h1>${esc(s.caseTitle)}</h1><p class="muted">${esc(metaOf(s))}</p>`)}${Own.note(s.id)}${Versus.line(s.id)}${body}<p class="credit">Did something go wrong here, or do you have an idea? <a href="#feedback" data-act="feedback">Give feedback</a></p><p class="credit"><button class="link" type="button" data-act="del-session" data-id="${esc(s.id)}">Delete this session</button></p>${talk ? '<section id="score-talk"></section>' : ''}`;
   if (talk) { if (had?.dataset.page === talk) $('#score-talk').replaceWith(had); else Talk.box($('#score-talk'), talk); }
 }
 // A live interview can be scored again if a mark looks unfair. The old score stays until the new one is ready.
@@ -1807,9 +1807,9 @@ const againBtn = s => s.mode === 'play' ? `<a class="btn ghost" href="#play-${es
 /* ------------------------------ buddy / self-score ------------------------------ */
 function showBuddy(run) {
   const b = run.brief;
-  $('#practice-result').innerHTML = `<div class="crumb"><button class="link" type="button" data-act="back-setup">← Set up another</button></div><h1>${esc(b.title)}</h1><p class="lead">Your friend plays the interviewer with the notes below. Keep the notes away from whoever is solving, start talking, then score yourselves honestly.</p>
+  $('#practice-result').innerHTML = `${M.head('team', `<div class="crumb"><button class="link" type="button" data-act="back-setup">← Set up another</button></div><h1>${esc(b.title)}</h1><p class="lead">Your friend plays the interviewer with the notes below. Keep the notes away from whoever is solving, start talking, then score yourselves honestly.</p>`)}
   <div class="mprompt"><b>Read this out</b>${esc(b.prompt)}</div>
-  <div class="row"><span class="clock" id="buddy-clock" role="timer" aria-label="Time so far">00:00</span><details><summary class="btn small dark">Interviewer’s notes</summary><pre id="buddy-notes" class="rpad" style="margin-top:12px;font-family:var(--b);font-size:16px"></pre></details></div>
+  <div class="row"><span class="clock" id="buddy-clock" role="timer" aria-label="Time so far">00:00</span><details><summary class="btn small dark">Interviewer’s notes</summary><pre id="buddy-notes" class="rpad" style="margin-top:12px"></pre></details></div>
   <h2 style="margin-top:34px">Score the interview</h2><p>1 means it wasn’t there, 3 is good enough, 5 is excellent.</p>${slidersHtml()}
   <div class="row"><button class="btn primary" type="button" data-act="save-self">Save the scores</button><button class="btn ghost" type="button" data-act="back-setup">Cancel</button></div>`;
   $('#buddy-notes').textContent = briefText(b);
@@ -1909,7 +1909,7 @@ function renderProgress() {
     ${card('Strongest topic', topT ? esc(topT.name) : '–', topT ? `${fmt1(ts[topT.id].avg)} out of 10` : 'Finish a few sessions first')}
     ${card('Weakest topic', lowT ? esc(lowT.name) : '–', lowT ? `${fmt1(ts[lowT.id].avg)} out of 10. <a href="#lesson-${esc(lowT.lesson)}">Go over it</a>` : 'Try a second topic to compare', 1)}
   </div>`)}
-  ${part(`<h2>By topic</h2><div class="ed-panel tight"><div class="scroll" tabindex="0" role="region" aria-label="Scores by topic"><table class="log bytopic"><tr><th>Topic</th><th>Sessions</th><th>Recent average</th><th>Last practised</th><th><span class="sr">Action</span></th></tr>${TOPICS.filter(t => t.id !== 'mixed').map(t => `<tr><td>${esc(t.name)}</td><td class="num">${ts[t.id].n}</td><td class="num">${ts[t.id].n ? fmt1(ts[t.id].avg) : '–'}</td><td>${ts[t.id].last ? esc(dayLabel(ts[t.id].last)) : '<span class="muted">Not yet</span>'}</td><td><button class="btn small ghost" type="button" data-act="practise-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.name)}">Practise</button></td></tr>`).join('')}</table></div></div>`)}
+  ${part(`<h2>By topic</h2><div class="ed-panel tight"><div class="scroll" tabindex="0" role="region" aria-label="Scores by topic"><table class="log bytopic"><tr><th>Topic</th><th>Sessions</th><th>Recent average</th><th>Last practised</th><th><span class="sr">Action</span></th></tr>${TOPICS.filter(t => t.id !== 'mixed').map(t => `<tr><td class="kc">${M.sign(t.id)}${esc(t.name)}</td><td class="num">${ts[t.id].n}</td><td class="num">${ts[t.id].n ? fmt1(ts[t.id].avg) : '–'}</td><td>${ts[t.id].last ? esc(dayLabel(ts[t.id].last)) : '<span class="muted">Not yet</span>'}</td><td><button class="btn small ghost" type="button" data-act="practise-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.name)}">Practise</button></td></tr>`).join('')}</table></div></div>`)}
   ${data}`;
   Versus.drawn();
 }
@@ -1971,7 +1971,7 @@ function renderRecap() {
   const job = S.notesJob?.id === s.id ? S.notesJob : null, scoring = S.scoring[s.id]?.busy;
   const bar = s.unscored ? `<div class="banner" role="status"><span>${scoring ? 'Your scorecard is being written. The coach’s comments will appear under your answers when it’s ready.' : 'This interview has no scorecard yet, so there are no coach’s comments.'}</span><a class="btn small primary" href="#score-${esc(s.id)}">See my scorecard</a></div>`
     : !drill && b && n && !noteAt.size ? `<div class="banner" id="notes-bar">${job?.busy ? '<span>Writing a comment on each of your answers. This usually takes 10 to 40 seconds.</span>' : `<span>${job?.err ? esc(job.err) : 'Get a short coach’s comment under each answer.'}</span><button class="btn small primary" type="button" data-act="add-notes" data-id="${esc(s.id)}">${job?.err ? 'Try again' : 'Add comments'}</button>`}</div>` : '';
-  box.innerHTML = `${back}<h1>Recap: ${esc(s.caseTitle)}</h1><p class="muted">${esc(metaOf(s))}</p>
+  box.innerHTML = `${M.head(s.topic, `${back}<h1>Recap: ${esc(s.caseTitle)}</h1><p class="muted">${esc(metaOf(s))}</p>`)}
   ${s.unscored ? '' : `<div class="rmeta"><span class="rscore">${scoreOf(s)}<small> out of 10</small></span>${s.verdict ? `<b>${esc(s.verdict)}</b>` : ''}</div>${s.summary ? `<p class="rsum">${esc(s.summary)}</p>` : ''}`}
   ${b?.prompt && !play ? `<div class="mprompt"><b>${b.kind === 'guess' ? 'The question' : 'The case'}</b>${esc(b.prompt)}</div>` : ''}
   <h2 style="margin-top:26px">${drill ? 'Question by question' : 'The interview'}</h2>${bar}

@@ -90,7 +90,7 @@ const FEED = '<button class="btn ghost" type="button" data-act="feedback">Give f
 function page() {
   const p = $('#talkp');
   if (!on) { p.innerHTML = `<h1>Discussion</h1><p class="lead">${IN_CLAUDE && SITE ? 'Everyone who uses CaseKraft talks in one place, on the public site. Everybody can read it there, and you can write once you’ve signed in.' : 'There’s no discussion on this copy of the site yet.'}</p>${IN_CLAUDE && SITE ? `<div class="row">${out('#talk', 'Open the discussion', 'btn primary')}${out('#feedback', 'Give feedback', 'btn ghost')}</div>` : ''}`; return; }
-  p.innerHTML = `<h1>Discussion</h1><p class="lead">Ask what you’re stuck on, share how you solved a case, and answer others. Every lesson and every written case also has its own discussion at the end of its page.</p>
+  p.innerHTML = `${window.CK_MACHINE.head('talk', `<h1>Discussion</h1><p class="lead">Ask what you’re stuck on, share how you solved a case, and answer others. Every lesson and every written case also has its own discussion at the end of its page.</p>`)}
   <div class="row" style="margin-bottom:26px">${FEED}</div><div class="two2"><section id="talk-all"></section><section class="talk new" aria-label="New on other pages"><div class="headrow"><h2>New on other pages</h2></div><div class="ls" id="talk-new"><p class="muted">Getting the comments…</p></div></section></div>`;
   box($('#talk-all'), 'all'); newest();
 }

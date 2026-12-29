@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>CaseKraft case prep</title>
-<meta name="claude:search" content="CaseKraft is a case interview prep website for MBA students heading into consulting. Read short lessons, play written cases turn by turn, do live mock interviews out loud with an interviewer that writes a new case each time and ends with a scorecard and a recap, and train maths, guesstimates, structures and charts. It lists casebooks from top business schools, finds cases by type and firm, and has a chat for doubts on every page. Kraft paper, graph sheets and ballpoint blue.">
+<meta name="claude:search" content="CaseKraft is a case interview prep website for MBA students heading into consulting. Read short lessons, play written cases turn by turn, do live mock interviews out loud with an interviewer that writes a new case each time and ends with a scorecard and a recap, and train maths, guesstimates, structures and charts. It lists casebooks from top business schools, finds cases by type and firm, and has a chat for doubts on every page. A calm, cream-coloured site with pixel art, like an old handheld game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="description" content="Case interview prep for MBA students that works like a game: practise out loud with a new case each time, play 120 written cases, and follow a 14-day plan, with 54 short lessons, daily drills and the casebooks of 48 top business schools.">
 <meta property="og:type" content="website">
@@ -14,20 +14,20 @@
 <meta property="og:image" content="https://nikita-roy-123.github.io/case-prep/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="CaseKraft: Beat your past self. Then beat the case. Next to it, a sheet of graph paper with an issue tree drawn in blue pen">
+<meta property="og:image:alt" content="CaseKraft: Beat your past self. Then beat the case. Next to it, a pixel picture of an office tower on a cream-coloured page">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#c99f70">
+<meta name="theme-color" content="#f6f0e5">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@78..100,500..800&family=Jersey+10&family=Kalam:wght@400;700&family=Public+Sans:wght@400..750&family=Sometype+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1229a">
-<link rel="stylesheet" href="machine.css?v=1229a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Public+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css?v=1230b">
+<link rel="stylesheet" href="machine.css?v=1230b">
 </head>
 <body>
 <a class="skip" href="#main" data-act="skip">Skip to the content</a>
 <claude-header>
-  <a class="brand" href="#home" aria-label="CaseKraft, home"><svg viewBox="0 0 26 26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><path d="M13 8v5M5 18v-5h16v5"/></g><g fill="currentColor"><rect x="8.5" y="1.5" width="9" height="7" rx="1.5"/><rect x="1" y="17.5" width="8" height="7" rx="1.5"/></g><rect x="17" y="17.5" width="8" height="7" rx="1.5" fill="var(--mark)"/></svg>CaseKraft</a>
+  <a class="brand" href="#home" aria-label="CaseKraft, home"><svg viewBox="0 0 16 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h6v4h-6zM7 4h2v2h-2zM2 5h5v1h-5zM9 5h5v1h-5zM2 6h2v5h-2zM12 6h2v1h-2zM0 7h2v4h-2zM4 7h1v4h-1z"/><path fill="var(--brick)" d="M11 7h5v4h-5z"/></svg>CaseKraft</a>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn" data-v="learn">Learn</a>
     <a href="#practice" data-v="practice">Practice</a>
@@ -36,7 +36,7 @@
     <a href="#talk" data-v="talk">Discuss</a>
   </nav>
   <span class="pill" id="store-pill" title="Where your progress is saved"><b></b><span>Loading your progress…</span></span>
-  <a class="mel hide" id="me-link" href="#account" data-v="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.6-4.4 3.8-6.6 8-6.6s7.4 2.2 8 6.6" stroke-linecap="round"/></svg><span>Sign in</span></a>
+  <a class="mel hide" id="me-link" href="#account" data-v="account"><svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h3v5h-3zM2 1h1v3h-1zM6 1h1v3h-1zM1 6h7v3h-7zM0 7h1v2h-1zM8 7h1v2h-1z"/></svg><span>Sign in</span></a>
 </claude-header>
 <div id="counts" class="counts hide" role="region" aria-label="Counting visits"></div>
 
@@ -62,7 +62,7 @@
       <p class="lead" id="bank-line" style="max-width:44em"></p>
       <div id="resume-banner" class="banner hide"></div>
       <div id="ai-banner" class="banner hide"></div>
-      <section id="match" class="ed bare" aria-label="Your next match"></section>
+      <section id="match" class="ed" aria-label="Your next match"></section>
       <h2 id="case-h" tabindex="-1">Choose the case</h2>
       <div id="reco" class="reco hide"></div>
       <div class="topics" id="topic-grid" role="group" aria-label="Topic"></div>
@@ -123,7 +123,7 @@
             </div>
             <textarea id="answer" rows="2" placeholder="Answer as you would out loud. Enter sends, Shift+Enter starts a new line." aria-label="Your answer"></textarea>
             <div class="acts">
-              <button class="btn dark talkbtn hide" id="talk" type="button" data-act="talk"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Talk</span></button>
+              <button class="btn dark talkbtn hide" id="talk" type="button" data-act="talk"><svg viewBox="0 0 9 12" width="18" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h3v7h-3zM2 1h1v5h-1zM6 1h1v5h-1zM0 5h1v2h-1zM8 5h1v2h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5zM4 9h1v3h-1zM2 11h2v1h-2zM5 11h2v1h-2z"/></svg><span>Talk</span></button>
               <button class="btn ghost hide" id="talk-edit" type="button" data-act="talk-edit">Edit first</button>
               <button class="btn primary" id="send" type="submit">Send</button>
               <button class="btn ghost hide" id="talk-on" type="button" data-act="talk-mode" data-k="1">Talk instead</button>
@@ -180,7 +180,7 @@
   </div>
 </footer>
 
-<button class="askbtn" id="ask-open" type="button" aria-haspopup="dialog" aria-label="Ask a doubt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16v12H11l-5 4v-4H4z" stroke-linejoin="round"/><path d="M8 8.5h8M8 12h5" stroke-linecap="round"/></svg><span>Ask<span class="wide"> a doubt</span></span></button>
+<button class="askbtn" id="ask-open" type="button" aria-haspopup="dialog" aria-label="Ask a doubt"><svg viewBox="0 0 12 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h10v1h-10zM0 1h1v5h-1zM11 1h1v5h-1zM2 2h8v1h-8zM2 4h5v1h-5zM1 6h10v1h-10zM3 7h2v1h-2zM2 8h2v1h-2z"/></svg><span>Ask<span class="wide"> a doubt</span></span></button>
 <button class="selask hide" id="sel-ask" type="button">Ask about this</button>
 <section class="askp hide" id="ask" role="dialog" aria-label="Ask a doubt">
   <header><h2 id="ask-title">Ask a doubt</h2><button type="button" id="ask-new">New chat</button><button type="button" id="ask-old">Past chats</button><button type="button" id="ask-close" aria-label="Close the chat">Close</button></header>
@@ -194,32 +194,32 @@
 <div id="dlg" class="dlg hide" role="dialog" aria-modal="true" aria-label="Message"><div class="in" id="dlg-box"></div></div>
 <noscript><p style="padding:24px 16px">CaseKraft needs JavaScript for its lessons, cases and drills. Please turn it on and reload the page.</p></noscript>
 
-<script src="config.js?v=1229a"></script>
-<script src="learn.js?v=1229a"></script>
-<script src="mocks.js?v=1229a"></script>
-<script src="cues.js?v=1229a"></script>
-<script src="drills.js?v=1229a"></script>
-<script src="books.js?v=1229a"></script>
-<script src="cases.js?v=1229a"></script>
-<script src="gen.js?v=1229a"></script>
-<script src="gen-entry-pricing.js?v=1229a"></script>
-<script src="gen-growth-deals.js?v=1229a"></script>
-<script src="gen-ops-estimates.js?v=1229a"></script>
-<script src="steer.js?v=1229a"></script>
-<script src="sim.js?v=1229a"></script>
-<script src="hear.js?v=1229a"></script>
-<script src="voice.js?v=1229a"></script>
-<script src="fair.js?v=1229a"></script>
-<script src="own.js?v=1229a"></script>
-<script src="account.js?v=1229a"></script>
-<script src="talk.js?v=1229a"></script>
-<script src="stats.js?v=1229a"></script>
-<script src="pixels.js?v=1229a"></script>
-<script src="machine.js?v=1229a"></script>
-<script src="fx.js?v=1229a"></script>
-<script src="versus.js?v=1229a"></script>
-<script src="views.js?v=1229a"></script>
-<script src="chat.js?v=1229a"></script>
-<script src="app.js?v=1229a"></script>
+<script src="config.js?v=1230b"></script>
+<script src="learn.js?v=1230b"></script>
+<script src="mocks.js?v=1230b"></script>
+<script src="cues.js?v=1230b"></script>
+<script src="drills.js?v=1230b"></script>
+<script src="books.js?v=1230b"></script>
+<script src="cases.js?v=1230b"></script>
+<script src="gen.js?v=1230b"></script>
+<script src="gen-entry-pricing.js?v=1230b"></script>
+<script src="gen-growth-deals.js?v=1230b"></script>
+<script src="gen-ops-estimates.js?v=1230b"></script>
+<script src="steer.js?v=1230b"></script>
+<script src="sim.js?v=1230b"></script>
+<script src="hear.js?v=1230b"></script>
+<script src="voice.js?v=1230b"></script>
+<script src="fair.js?v=1230b"></script>
+<script src="own.js?v=1230b"></script>
+<script src="account.js?v=1230b"></script>
+<script src="talk.js?v=1230b"></script>
+<script src="stats.js?v=1230b"></script>
+<script src="pixels.js?v=1230b"></script>
+<script src="machine.js?v=1230b"></script>
+<script src="fx.js?v=1230b"></script>
+<script src="versus.js?v=1230b"></script>
+<script src="views.js?v=1230b"></script>
+<script src="chat.js?v=1230b"></script>
+<script src="app.js?v=1230b"></script>
 </body>
 </html>

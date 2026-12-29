@@ -138,7 +138,7 @@ const field = (id, label, type, auto, rest = '') => `<label class="fld" for="${i
 const msgHtml = () => `<p class="acmsg ${A.ok ? 'ok' : 'no'}" id="acct-msg" role="alert">${esc(A.msg)}</p>`;
 function formHtml() {
   const make = A.form === 'new', busy = A.busy ? ' disabled' : '';
-  return `<h1>${make ? 'Create your account' : 'Sign in'}</h1><p class="lead">Your points, scorecards and finished lessons then follow you to any phone or computer. You don’t need an account to practise.</p>
+  return `${window.CK_MACHINE.head('account', `<h1>${make ? 'Create your account' : 'Sign in'}</h1><p class="lead">Your points, scorecards and finished lessons then follow you to any phone or computer. You don’t need an account to practise.</p>`)}
   <div class="signin"><form id="acct-form" novalidate>
     ${boxed ? '<p class="tellme">You’re in the browser of another app, and Google doesn’t let people sign in there. Open this page in Chrome or Safari, or use your email.</p>' : `<button class="btn gbtn" type="button" data-act="acct-google"${busy}>${G}Continue with Google</button><p class="orline"><span>or use your email</span></p>`}
     <div class="seg" role="group" aria-label="New here or not"><button type="button" data-act="acct-form" data-k="in" aria-pressed="${!make}">I have an account</button><button type="button" data-act="acct-form" data-k="new" aria-pressed="${make}">I’m new</button></div>
@@ -161,7 +161,7 @@ function homeHtml() {
     wait: `<span>${n ? `${plural(n, 'change')} ${n === 1 ? 'hasn’t' : 'haven’t'} reached your account yet. ${n === 1 ? 'It’s' : 'They’re'} safe in this browser, and the site keeps trying.` : 'The site can’t reach your account right now. It keeps trying, and what you do is safe in this browser.'}</span><button class="btn small" type="button" data-act="acct-sync">Try now</button>`,
     out: '<span>You’ve been signed out. Your progress is safe in this browser. Sign in again to save it to your account.</span><button class="btn small primary" type="button" data-act="acct-back">Sign in again</button>'
   }[A.state];
-  return `<h1>Your account</h1><p class="lead">You’re signed in as ${me.name ? `<b>${esc(me.name)}</b>, ${esc(me.mail)}` : `<b>${esc(me.mail)}</b>`}.</p><div class="banner" role="status">${state}</div>
+  return `${window.CK_MACHINE.head('account', `<h1>Your account</h1><p class="lead">You’re signed in as ${me.name ? `<b>${esc(me.name)}</b>, ${esc(me.mail)}` : `<b>${esc(me.mail)}</b>`}.</p>`)}<div class="banner" role="status">${state}</div>
   <p>${line ? `${esc(line)} <a href="#progress">See your progress</a>` : 'You have no sessions yet. <a href="#practice">Choose a case</a>'}</p>${msgHtml()}
   <div class="row acts"><button class="btn" type="button" data-act="acct-out">Sign out</button>${me.via === 'password' ? '<button class="btn ghost" type="button" data-act="acct-forgot">Change my password</button>' : ''}<button class="btn ghost" type="button" data-act="acct-del">Delete my account</button></div><p id="acct-inbox" class="hide">You run this site. <a href="#inbox">Read the feedback and the reported comments</a></p>${KEEPS}`;
 }

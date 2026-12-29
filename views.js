@@ -81,21 +81,22 @@ function heroHtml() {
   const h = hero, node = (k, title, sub, cls = '') => h[k] == null
     ? `<button type="button" class="node" data-act="hero" data-k="${k}">${title}<small>${sub[0]}</small></button>`
     : `<div class="node ${cls}">${title}<small>${sub[1]}</small></div>`;
+  const closed = (n, cls) => `<ul class="lvl ${cls} closed" style="--n:${n}" aria-hidden="true">${'<li><div class="node">?</div></li>'.repeat(n)}</ul>`;   // what you haven’t opened yet
   const s1 = h.rev || h.cost, open = h.rev;
   let ask = 'A gym earns ₹3 lakh a month less than it did last year. Where would you look first?', foot = '';
   if (h.cost && !h.rev) ask = 'Costs haven’t moved, so cross them off. What’s left?';
   if (open) ask = h.memb ? 'Almost everyone who left trained between 6 and 8 am. What’s your best guess?' : h.fee ? 'The fee is the same as before. What’s left?' : 'Revenue it is. Is it the number of members, or what they pay?';
   if (h.memb) {
     foot = h.why === 2
-      ? `<p class="why" style="color:inherit;text-align:left"><b>Solved.</b> 140 members followed the trainer. Bring back a good 6 am class: 140 × ₹2,000 is ₹2.8 lakh a month.</p><div class="row" style="margin-top:12px"><a class="btn small primary" href="#play-hotel">Now try a longer one</a><button type="button" class="btn small" data-act="hero-again">Start again</button></div>`
+      ? `<p class="why"><b class="ok">Solved.</b> 140 members followed the trainer. Bring back a good 6 am class: 140 × ₹2,000 is ₹2.8 lakh a month.</p><div class="row" style="margin-top:12px"><a class="btn small primary" href="#play-hotel">Now try a longer one</a><button type="button" class="btn small" data-act="hero-again">Start again</button></div>`
       : `<div class="lvl flat" style="--n:3">${HERO_WHY.map(([t], i) => h.wrong?.includes(i) ? `<div class="node bad">${t}</div>` : `<button type="button" class="node" data-act="hero" data-k="why" data-v="${i}">${t}</button>`).join('')}</div>${h.why != null ? `<p class="why" role="status">${HERO_WHY[h.why][1]}</p>` : ''}`;
     if (h.why === 2) ask = 'The morning trainer left in March, and the morning members went too.';
   }
-  return `<p class="ask1" id="hero-ask" tabindex="-1" aria-live="polite">${ask}</p>
-  <div style="margin-top:16px"><div class="root">Profit: ₹8 lakh → ₹5 lakh a month</div>
+  return `<div class="asks">${M.pic('guide')}<p class="ask1" id="hero-ask" tabindex="-1" aria-live="polite">${ask}${s1 ? '' : '<small>Tap a box to open it.</small>'}</p></div>
+  <div class="grow"><div class="root">Profit: ₹8 lakh → ₹5 lakh a month</div>
   <ul class="lvl" style="--n:2"><li>${node('rev', 'Revenue', ['how much came in?', '₹20 lakh → ₹17 lakh'], 'good')}</li><li>${node('cost', 'Costs', ['what was spent?', '₹12 lakh, no change'], 'bad')}</li></ul>
-  ${open ? `<ul class="lvl sub" style="--n:2"><li>${node('memb', 'Members', ['how many?', '1,000 → 850'], 'good')}</li><li>${node('fee', 'Monthly fee', ['how much each?', '₹2,000, no change'], 'bad')}</li></ul>` : ''}${s1 ? '' : '<p class="tap">Tap a box to open it.</p>'}</div>
-  <div class="btm">${foot}</div>`;
+  ${open ? `<ul class="lvl sub" style="--n:2"><li>${node('memb', 'Members', ['how many?', '1,000 → 850'], 'good')}</li><li>${node('fee', 'Monthly fee', ['how much each?', '₹2,000, no change'], 'bad')}</li></ul>` : closed(2, 'sub')}</div>
+  <div class="btm">${foot || closed(3, 'flat')}</div>`;
 }
 function heroPick(t) {
   const k = t.dataset.k;
@@ -103,8 +104,6 @@ function heroPick(t) {
   else hero[k] = 1;
   $('#hero-sheet').innerHTML = heroHtml(); $('#hero-ask').focus({ preventScroll: true });
 }
-const CLIP = '<svg class="clip" viewBox="0 0 74 44" aria-hidden="true"><path d="M24 20V9a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v11" fill="none" stroke="#8b8379" stroke-width="4"/><path class="c1" d="M6 18h62l5 24H1z"/><path class="c2" d="M6 18h62l1 5H5z"/></svg>';
-const PEN = '<svg class="pen" viewBox="0 0 270 90" aria-hidden="true"><g transform="rotate(-14 135 45)"><path d="M8 47l26-7v14z" fill="#c9c2b8"/><path d="M8 47l9-2.4v4.8z" fill="#1d3fbb"/><rect x="34" y="37" width="150" height="20" fill="#f7f4ef"/><rect x="34" y="37" width="150" height="6" fill="#fff"/><rect x="34" y="52" width="150" height="5" fill="#ddd6cb"/><rect x="184" y="35" width="72" height="24" rx="3" fill="#1d3fbb"/><rect x="184" y="35" width="72" height="7" rx="3" fill="#4563e0"/><rect x="196" y="29" width="54" height="7" rx="3" fill="#16308f"/><rect x="256" y="41" width="7" height="12" rx="2" fill="#16308f"/></g></svg>';
 // One of each drill, picked by the date, so everybody gets the same set on the same day.
 function todaySet() {
   const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), p = (a, k) => a[(n * k) % a.length];
@@ -120,12 +119,12 @@ const todayHtml = () => `<div class="headrow"><h2>Today’s set</h2><p>One of ea
 const HEAT_FIRMS = ['BCG', 'Bain', 'McKinsey', 'Kearney', 'Accenture', 'EY-Parthenon', 'Deloitte'];
 function heatHtml() {
   const max = Math.max(...HEAT_FIRMS.flatMap(f => CASE_TOPICS.map(t => CASES.filter(c => c[4] === f && c[1] === t).length)));
-  return `<div class="scroll" tabindex="0" role="region" aria-label="Cases by firm and type"><table class="heat"><thead><tr><th><span class="sr">Firm</span></th>${CASE_TOPICS.map(t => `<th scope="col">${esc(TOPIC[t].name)}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${HEAT_FIRMS.map(f => {
+  return `<div class="heatbox"><div class="scroll" tabindex="0" role="region" aria-label="Cases by firm and type"><table class="heat"><thead><tr><th><span class="sr">Firm</span></th>${CASE_TOPICS.map(t => `<th scope="col">${esc(TOPIC[t].name)}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${HEAT_FIRMS.map(f => {
     const row = CASE_TOPICS.map(t => CASES.filter(c => c[4] === f && c[1] === t).length);
     return `<tr><th scope="row">${esc(f)}</th>${row.map((n, i) => `<td>${n ? `<a href="#find-a-case" style="--v:${Math.round(5 + 40 * n / max)}" data-act="find" data-firm="${esc(f)}" data-type="${CASE_TOPICS[i]}" aria-label="${esc(f)}, ${esc(TOPIC[CASE_TOPICS[i]].name)}: ${plural(n, 'case')}">${n}</a>` : '<i>0</i>'}</td>`).join('')}<td><a href="#find-a-case" style="--v:0" data-act="find" data-firm="${esc(f)}" aria-label="All ${row.reduce((a, b) => a + b, 0)} from ${esc(f)}">${row.reduce((a, b) => a + b, 0)}</a></td></tr>`;
-  }).join('')}</tbody></table></div>`;
+  }).join('')}</tbody></table></div></div>`;
 }
-const spineHeight = n => clamp(Math.round(n.length * 8.6) + 36, 132, 246) + [0, 14, 30, 8, 22][(n.length * 7 + n.charCodeAt(0)) % 5];
+const spineHeight = n => clamp(Math.round(n.length * 8.6) + 48, 138, 246) + [0, 14, 30, 8, 22][(n.length * 7 + n.charCodeAt(0)) % 5];
 const shelf = () => `<div class="shelfbox"><ul class="shelf">${SCHOOLS.map(s => `<li><a class="spine r-${s.r}" style="--ht:${spineHeight(s.n)}px" href="#school-${slug(s.n)}">${esc(s.n)}</a></li>`).join('')}<li class="end" aria-hidden="true"></li></ul></div><ul class="key">${REGIONS.map(([k, n]) => `<li><i class="r-${k}"></i>${esc(n)}</li>`).join('')}</ul>`;
 function home() {
   if (!hero) hero = {};
@@ -135,11 +134,11 @@ function home() {
     <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
-  </div><div class="sheetbox">${CLIP}<div class="sheet" id="hero-sheet">${heroHtml()}</div>${PEN}</div></div></div>
-  <section class="ed night edge" aria-label="Your progress and today’s set">${api.Versus.climb(todayHtml())}</section>
+  </div><div class="sheet" id="hero-sheet">${heroHtml()}</div></div></div>
+  <section class="ed edge" aria-label="Your progress and today’s set">${api.Versus.climb(todayHtml())}</section>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>From your first lesson to full interviews: ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Which firm asks what</h2><p>${CASES.length} cases from 12 Indian casebooks, sorted by type. In ${CASES.filter(c => c[4]).length} of them the student named the firm. Choose a number to see those cases and the pages they’re on.</p></div><a class="btn ghost" href="#find-a-case">Open the case finder</a></div>${heatHtml()}</div></div>
-  <div class="band grey"><div class="wrap"><div class="headrow"><div><h2>Casebooks from ${SCHOOLS.length} schools</h2><p>Choose a spine to see its editions and where to open them.</p></div><a class="btn ghost" href="#casebooks">See the list</a></div>${shelf()}</div></div>`;
+  <div class="band"><div class="wrap"><div class="headrow"><div><h2>Casebooks from ${SCHOOLS.length} schools</h2><p>Choose a spine to see its editions and where to open them.</p></div><a class="btn ghost" href="#casebooks">See the list</a></div>${shelf()}</div></div>`;
   plan($('#v-home .planbox'));
   if (!split) FX.split($('#v-home h1')).then(done => { split ||= done; });
 }
@@ -156,10 +155,10 @@ function hub(topic, back) {
   const best = Store.sessions.filter(s => s.caseId === 'maths').sort((a, b) => b.overall - a.overall)[0];
   const own = AI.state === 'off';
   $('#hub').innerHTML = `<h1>Practice</h1>
-  <div class="hub"><div class="live ed"><h2>Live interview</h2>
+  <div class="hub"><div class="live"><h2>Live interview</h2>
     <p>The interviewer speaks and you answer out loud, or you both type. ${own ? 'Every case is new' : 'Claude writes a new case each time'}, of a kind that comes up in the casebooks of ${BOOK_SCHOOLS.size} top schools. It answers only what you ask, checks your sums, and gives you a scorecard and a recap at the end.</p>
     <div class="chatpic" aria-hidden="true">${[['guide', 'Profit fell 25% this year, but the number of members didn’t. Where would you start?'], ['face', 'Is it all 40 gyms, or only some of them?'], ['guide', 'Good question. It’s the 12 newest ones.']].map(([who, line]) => `<p class="${who}">${M.pic(who)}<span>${line}</span></p>`).join('')}</div>${api.Versus.tobeat()}
-    <div class="row">${live ? '<a class="btn" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn ghost" href="#interview">Set up a new one</a>` : `<a class="btn" href="#interview">${api.Versus.rival() ? 'Play the next match' : 'Set up an interview'}</a>`}${Own.on ? '<a class="btn ghost" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
+    <div class="row">${live ? '<a class="btn primary" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn primary" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn ghost" href="#interview">Set up a new one</a>` : `<a class="btn primary" href="#interview">${api.Versus.rival() ? 'Play the next match' : 'Set up an interview'}</a>`}${Own.on ? '<a class="btn ghost" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
   <div class="tiles">
     <a class="tile" href="#maths">${M.pic('sums')}<b>Maths sprint</b><span>${best ? `Ten questions. Your best is ${best.drill?.correct ?? '–'} right.` : 'Ten questions, no calculator.'}</span><div class="pic">15% of ₹2,400 crore = ?</div></a>
     <a class="tile" href="#guesstimates">${M.pic('rickshaw')}<b>Guesstimates</b><span>${nG ? `${nG} of ${GUESS.length} done.` : 'Work it out, then compare with ours.'}</span><div class="pic">How many balls fit in an auto-rickshaw?</div></a>
@@ -200,7 +199,7 @@ function hubList() {
   $('#hub-list').classList.toggle('bytype', !!H.topic);
   $('#hub-list').innerHTML = (H.topic ? LEVELS.map(l => [l, fits.filter(m => m.difficulty === l)]) : CASE_TOPICS.map(t => [TOPIC[t].name, fits.filter(m => m.topic === t), t])).filter(g => g[1].length).map(([name, ms, t], i) => {
     const open = H.hide ? ms.filter(m => !completed(m.id)) : ms, show = H.topic || H.level ? open : onePerLevel(open);
-    return `<section aria-labelledby="cg-${i}"><div class="ghead"><h3 id="cg-${i}">${esc(name)}</h3><span>${count(ms)} of ${ms.length} completed</span>${t ? `<button class="link" type="button" data-act="hub-all" data-k="${t}">See all<span class="sr"> ${casesOf(t).length} ${esc(topicWord(t))}${t === 'guesstimate' ? 's' : ' cases'}</span></button>` : ''}</div>
+    return `<section aria-labelledby="cg-${i}"><div class="ghead">${t ? M.sign(t) : ''}<h3 id="cg-${i}">${esc(name)}</h3><span>${count(ms)} of ${ms.length} completed</span>${t ? `<button class="link" type="button" data-act="hub-all" data-k="${t}">See all<span class="sr"> ${casesOf(t).length} ${esc(topicWord(t))}${t === 'guesstimate' ? 's' : ' cases'}</span></button>` : ''}</div>
     ${show.length ? `<ul class="clist">${show.map(row).join('')}</ul>` : '<p class="alldone">You’ve completed all of these.</p>'}</section>`;
   }).join('');
 }
@@ -286,7 +285,7 @@ function walk() {
   }
   const from = $('#pchat').children.length; say(html); finishPlay(from);
 }
-const MIC = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 1 0-8 0v5a4 4 0 0 0 4 4Zm7-4a7 7 0 0 1-14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MIC = '<svg viewBox="0 0 9 12" width="18" height="24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h3v7h-3zM2 1h1v5h-1zM6 1h1v5h-1zM0 5h1v2h-1zM8 5h1v2h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h5v1h-5zM4 9h1v3h-1zM2 11h2v1h-2zM5 11h2v1h-2z"/></svg>';
 function askTurn([skill, text, ch]) {
   const total = P.cues.filter(Boolean).length, on = talks(), ear = on && !!DICT.d;
   P.pan = canTalk() && !VO.set.asked && !P.turns.length && !P.draft ? 'how' : 'cue';
@@ -478,7 +477,7 @@ const LISTS = {
 const nextItem = (L, id) => { const i = L.items.findIndex(x => x.id === id), rest = [...L.items.slice(i + 1), ...L.items.slice(0, Math.max(0, i))]; return rest.find(x => done(L.key + x.id) == null) || rest[0]; };
 function drawList(h) {
   const L = LISTS[h], next = L.items.find(x => done(L.key + x.id) == null), n = L.items.filter(x => done(L.key + x.id) != null).length;
-  $('#drill').innerHTML = `${crumb('#practice', 'Practice')}<h1>${L.h}</h1><p class="lead" style="max-width:40em">${L.p}</p>
+  $('#drill').innerHTML = `${M.head(h, `${crumb('#practice', 'Practice')}<h1>${L.h}</h1><p class="lead" style="max-width:40em">${L.p}</p>`)}
   <div class="row" style="margin-bottom:26px"><a class="btn primary" href="${L.url + (next || L.items[0]).id}">${n ? (next ? 'Go on with the next one' : 'Go through them again') : 'Start'}</a><span class="muted">${n} of ${L.items.length} done</span></div>
   <ul class="glist">${L.items.map(x => { const v = done(L.key + x.id); return `<li><a href="${L.url + esc(x.id)}">${tickHtml(v != null)}<span>${esc(L.title(x))}</span><span class="m">${esc(L.note(x))}${h !== 'guesstimates' && v != null ? (v === 0 ? ', right' : ', missed') : ''}</span></a></li>`; }).join('')}</ul>`;
 }
@@ -486,7 +485,7 @@ const nextRow = (list, id) => { const L = LISTS[list], x = nextItem(L, id); retu
 
 function drawStructure(focus) {
   const x = D.item, seen = D.pick != null;
-  $('#drill').innerHTML = `${crumb('#structures', 'Structures')}<h1>${esc(x.title)}</h1><div class="mprompt"><b>${esc(TOPIC[x.topic].name)}</b>${esc(x.q)}</div>
+  $('#drill').innerHTML = `${M.head(x.topic, `${crumb('#structures', 'Structures')}<h1>${esc(x.title)}</h1>`)}<div class="mprompt"><b>${esc(TOPIC[x.topic].name)}</b>${esc(x.q)}</div>
   <h2 id="pick-h" tabindex="-1">${!seen ? 'Which tree would you draw?' : D.pick === 0 ? 'Yes, that’s the strongest one' : 'There’s a stronger one'}</h2>
   ${seen ? '' : '<p class="muted" style="margin:-6px 0 14px">Choose one, and you’ll see what’s good or wrong about each.</p>'}<div class="three trees">${shuffled(x.o, 'x-' + x.id).map(([o, k], i) => {
     const body = `<span class="nm">Tree ${'ABC'[i]}${seen && k === 0 ? ' <span class="ok">Best</span>' : seen && k === D.pick ? ' <span class="no">Your choice</span>' : ''}</span><ul>${o.t.map(([b, ps]) => `<li><b>${esc(b)}</b>${esc(ps.join(', '))}</li>`).join('')}</ul>`;
@@ -498,9 +497,8 @@ function drawStructure(focus) {
 /* ---- charts */
 const C1 = 'var(--c1)', C2 = 'var(--c2)', GREY = 'var(--muted)';
 function ticks(max, min = 0) { const raw = (max - min) / 4, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw - 1e-9), out = []; for (let v = Math.ceil(min / s) * s; v <= max + 1e-9; v += s) out.push(Number(v.toFixed(6))); return out; }
-// A bar with a rounded end away from the baseline and a square one on it.
-const barV = (x, y, w, h, up, fill, r = 4) => { r = Math.min(r, h, w / 2); return up ? `<path d="M${x} ${y + h}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${y + h}z" fill="${fill}"/>` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`; };
-const barH = (x, y, w, h, fill, r = 4) => { r = Math.min(r, w, h / 2); return `<path d="M${x} ${y}h${w - r}q${r} 0 ${r} ${r}v${h - 2 * r}q0 ${r} ${-r} ${r}h${r - w}z" fill="${fill}"/>`; };
+const barV = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`, barH = barV;
+const dot = (x, y, r, fill) => `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${fill}" stroke="var(--card)" stroke-width="2"/>`;
 const txt = (x, y, t, a = 'middle', cls = '') => `<text x="${x}" y="${y}" text-anchor="${a}"${cls ? ` class="${cls}"` : ''}>${esc(t)}</text>`;
 const mark = (label, value, inner) => `<g tabindex="0" role="img" aria-label="${esc(label + ': ' + value)}" data-tip="${esc(label)}|${esc(value)}">${inner}</g>`;
 const grid = (y, L, W, R, v) => `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--grid)"/>` + txt(L - 8, y + 5, n0(v), 'end');
@@ -517,7 +515,7 @@ function chartSvg(c, W) {
     const tot = c.x.map((_, i) => s.reduce((a, q) => a + q[1][i], 0)), max = Math.max(...tot), y = v => T + (1 - v / max) * ih, w = Math.min(24, band * .4), all100 = tot.every(t => Math.abs(t - 100) < .01);
     c.x.forEach((x, i) => {
       let base = 0;
-      s.forEach(([name, vs], j) => { const v = vs[i], y1 = y(base + v), y0 = y(base) - (j ? 2 : 0), top = j === s.length - 1; h += mark(`${x}, ${name}`, n0(v), barV(cx(i) - w / 2, y1, w, Math.max(1, y0 - y1), top, [C1, C2][j]) + txt(cx(i) + w / 2 + 6, (y0 + y1) / 2 + 5, n0(v), 'start')); base += v; });
+      s.forEach(([name, vs], j) => { const v = vs[i], y1 = y(base + v), y0 = y(base) - (j ? 3 : 0); h += mark(`${x}, ${name}`, n0(v), barV(cx(i) - w / 2, y1, w, Math.max(1, y0 - y1), [C1, C2][j]) + txt(cx(i) + w / 2 + 6, (y0 + y1) / 2 + 5, n0(v), 'start')); base += v; });
       if (!all100) h += txt(cx(i), y(tot[i]) - 8, n0(tot[i]), 'middle', 'lb');
       h += txt(cx(i), H - 11, x, 'middle', 'lb');
     });
@@ -525,11 +523,11 @@ function chartSvg(c, W) {
   } else if (c.kind === 'line') {
     const vals = s.flatMap(q => q[1]), lo = c.min ?? 0, hi = Math.max(...vals), tk = ticks(hi, lo), max = Math.max(hi, tk[tk.length - 1]), y = v => T + (1 - (v - lo) / (max - lo)) * ih, px = i => L + 14 + i * (iw - 28) / (n - 1);
     for (const t of tk) h += grid(y(t), L, W, R, t);
-    s.forEach(([, vs], j) => { h += `<polyline fill="none" stroke="${[C1, C2][j]}" stroke-width="2" points="${vs.map((v, i) => px(i) + ',' + y(v)).join(' ')}"/>` + vs.map((v, i) => `<circle cx="${px(i)}" cy="${y(v)}" r="4.5" fill="${[C1, C2][j]}" stroke="var(--bg)" stroke-width="2"/>`).join('') + txt(px(n - 1) + 10, y(vs[n - 1]) + 5, n0(vs[n - 1]), 'start', 'lb'); });
+    s.forEach(([, vs], j) => { h += `<polyline fill="none" stroke="${[C1, C2][j]}" stroke-width="3" points="${vs.map((v, i) => px(i) + ',' + y(v)).join(' ')}"/>` + vs.map((v, i) => dot(px(i), y(v), 5, [C1, C2][j])).join('') + txt(px(n - 1) + 10, y(vs[n - 1]) + 5, n0(vs[n - 1]), 'start', 'lb'); });
     c.x.forEach((x, i) => { h += txt(px(i), H - 11, x, 'middle', 'lb') + mark(x, s.map(([name, vs]) => `${name} ${n0(vs[i])}`).join(' · '), `<rect x="${px(i) - 22}" y="${T - 6}" width="44" height="${ih + 12}" fill="transparent"/>`); });
   } else if (c.kind === 'cols') {
     const max = c.max || Math.max(...s[0][1]), y = v => T + (1 - v / max) * ih, w = Math.min(24, band * .62), short = band < 34;
-    c.x.forEach((x, i) => { const v = s[0][1][i]; h += mark(x, n0(v), `<rect x="${cx(i) - band / 2}" y="${T}" width="${band}" height="${ih}" fill="transparent"/>` + barV(cx(i) - w / 2, y(v), w, y(0) - y(v), true, C1) + txt(cx(i), y(v) - 7, n0(v))) + txt(cx(i), H - 11, short ? x[0] : x, 'middle', 'lb'); });
+    c.x.forEach((x, i) => { const v = s[0][1][i]; h += mark(x, n0(v), `<rect x="${cx(i) - band / 2}" y="${T}" width="${band}" height="${ih}" fill="transparent"/>` + barV(cx(i) - w / 2, y(v), w, y(0) - y(v), C1) + txt(cx(i), y(v) - 7, n0(v))) + txt(cx(i), H - 11, short ? x[0] : x, 'middle', 'lb'); });
     h += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>`;
   } else if (c.kind === 'fall') {
     const vs = s[0][1]; let run = 0; const steps = vs.map((v, i) => { const tot = i === 0 || i === n - 1, a = tot ? 0 : run, b = tot ? v : run + v; run = b; return { v, tot, lo: Math.min(a, b), hi: Math.max(a, b), b }; });
@@ -539,7 +537,7 @@ function chartSvg(c, W) {
       steps.forEach((q, i) => {
         const y = i * row + 8;
         if (i < n - 1) h += `<line x1="${px(q.b)}" x2="${px(q.b)}" y1="${y + 22}" y2="${y + row}" stroke="var(--muted)"/>`;
-        h += txt(lw - 10, y + 16, c.x[i], 'end', 'lb') + mark(c.x[i], num(q), `<rect x="${lw}" y="${y - 6}" width="${W - lw}" height="${row - 4}" fill="transparent"/>` + (q.tot ? barH(lw, y, px(q.v) - lw, 22, GREY) : `<rect x="${px(q.lo)}" y="${y}" width="${Math.max(2, px(q.hi) - px(q.lo))}" height="22" fill="${fillOf(q)}"/>`) + txt(px(q.hi) + 7, y + 16, num(q), 'start', 'lb'));
+        h += txt(lw - 10, y + 16, c.x[i], 'end', 'lb') + mark(c.x[i], num(q), `<rect x="${lw}" y="${y - 6}" width="${W - lw}" height="${row - 4}" fill="transparent"/>` + barH(px(q.lo), y, Math.max(2, px(q.hi) - px(q.lo)), 22, fillOf(q)) + txt(px(q.hi) + 7, y + 16, num(q), 'start', 'lb'));
       });
       return [n * row + 8, h + `<line x1="${lw}" x2="${lw}" y1="2" y2="${n * row}" stroke="var(--muted)"/>`];
     }
@@ -547,7 +545,7 @@ function chartSvg(c, W) {
     steps.forEach((q, i) => {
       const fill = fillOf(q), words = c.x[i].split(' ');
       if (i < n - 1) h += `<line x1="${cx(i) + w / 2}" x2="${cx(i + 1) - w / 2}" y1="${y(q.b)}" y2="${y(q.b)}" stroke="var(--muted)"/>`;
-      h += mark(c.x[i], num(q), `<rect x="${cx(i) - band / 2}" y="${T}" width="${band}" height="${ih}" fill="transparent"/>` + barV(cx(i) - w / 2, y(q.hi), w, Math.max(2, y(q.lo) - y(q.hi)), q.tot, fill) + txt(cx(i), y(q.hi) - 7, num(q), 'middle', 'lb'));
+      h += mark(c.x[i], num(q), `<rect x="${cx(i) - band / 2}" y="${T}" width="${band}" height="${ih}" fill="transparent"/>` + barV(cx(i) - w / 2, y(q.hi), w, Math.max(2, y(q.lo) - y(q.hi)), fill) + txt(cx(i), y(q.hi) - 7, num(q), 'middle', 'lb'));
       words.forEach((t, j) => { h += txt(cx(i), y(0) + 21 + j * 17, t); });
     });
     h += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>`;
@@ -556,7 +554,7 @@ function chartSvg(c, W) {
     for (const t of ticks(y1, y0)) h += grid(py(t), L, W, R, t);
     for (const t of ticks(x1, x0)) h += txt(px(t), H - 32, n0(t));
     h += txt(L, 14, c.yl, 'start') + txt(W - R, H - 8, c.xl, 'end') + `<line x1="${L}" x2="${W - R}" y1="${py(y0)}" y2="${py(y0)}" stroke="var(--muted)"/>`;
-    for (const [name, a, b] of c.p) h += mark('Plant ' + name, `${n0(a)} thousand units, ₹${n0(b)} each`, `<circle cx="${px(a)}" cy="${py(b)}" r="15" fill="transparent"/><circle cx="${px(a)}" cy="${py(b)}" r="6" fill="${C1}" stroke="var(--bg)" stroke-width="2"/>` + txt(px(a) + 12, py(b) + 5, name, 'start', 'lb'));
+    for (const [name, a, b] of c.p) h += mark('Plant ' + name, `${n0(a)} thousand units, ₹${n0(b)} each`, `<circle cx="${px(a)}" cy="${py(b)}" r="15" fill="transparent"/>` + dot(px(a), py(b), 6, C1) + txt(px(a) + 12, py(b) + 5, name, 'start', 'lb'));
   }
   return [H, h];
 }
@@ -576,9 +574,9 @@ function mountChart(root, c) {
 }
 function drawExhibit(focus) {
   const x = D.item, seen = D.pick != null, c = x.calc;
-  $('#drill').innerHTML = `${crumb('#exhibits', 'Charts')}<h1>${esc(x.title)}</h1><p class="lead" style="max-width:42em">${esc(x.ctx)}</p>
+  $('#drill').innerHTML = `${M.head('exhibits', `${crumb('#exhibits', 'Charts')}<h1>${esc(x.title)}</h1><p class="lead" style="max-width:42em">${esc(x.ctx)}</p>`)}
   <div class="xpage"><div>${chartFigure(x.chart)}</div><div>
-  <h2 id="pick-h" tabindex="-1" style="font-size:25px">${!seen ? 'What would you say?' : D.pick === 0 ? 'Yes, that’s the point' : 'There’s a better answer'}</h2>
+  <h2 id="pick-h" tabindex="-1">${!seen ? 'What would you say?' : D.pick === 0 ? 'Yes, that’s the point' : 'There’s a better answer'}</h2>
   <div class="opts">${shuffled(x.o, 'x-' + x.id).map(([o, k]) => `<button type="button" class="opt${seen && k === 0 ? ' right' : seen && k === D.pick ? ' wrong' : ''}" data-act="pick-say" data-k="${k}"${seen ? ' disabled' : ''}>${esc(o[0])}${seen ? `<span class="v">${k === 0 ? 'Best answer' : k === D.pick ? 'You chose this' : ''}</span><span class="small">${esc(o[1])}</span>` : ''}</button>`).join('')}</div>
   ${seen ? `<div class="quiz" style="margin-top:22px;padding:18px 20px"><p style="font-weight:650;margin-bottom:10px" id="calc-q">${esc(c.q)}</p>${D.calc == null ? `<form class="row" id="calc">${numField(c.u, '<input type="text" inputmode="decimal" id="calc-n" aria-labelledby="calc-q" autocomplete="off" style="width:130px">')}<button class="btn small primary" type="submit">Check</button><button class="btn small ghost" type="button" data-act="calc-show">Just show me</button><span class="no small" id="calc-msg" role="alert"></span></form>` : `<p style="margin:0" role="status" tabindex="-1" id="calc-out">${D.calc === 'shown' ? '' : right(D.calc, c) ? '<span class="ok">Right.</span> ' : `<span class="no">Not quite: you said ${esc(withUnit(n0(D.calc), c.u))}.</span> `}${esc(c.how)}.</p>`}</div>` : ''}
   </div></div>${seen && D.calc != null ? nextRow('exhibits', x.id) : ''}`;
@@ -603,7 +601,7 @@ function drawGuess(focus) {
     <div class="total" role="status">${st === 1 || all ? `<span>${st === 1 ? 'Your estimate' : 'You said'}</span><b id="g-total">${all ? totalOf(g, mine) : '–'}</b><span>${esc(afterNum(g.u))}</span>` : ''}${st === 2 ? `<span${all ? ' style="margin-left:auto"' : ''}>We said</span><b>${(rupees(g.u) ? '₹' : '') + sig(ours)}</b><span>${esc(afterNum(g.u))}</span>` : ''}</div>
     ${st === 1 ? `<div class="row"><button class="btn primary" type="button" data-act="guess-compare">Compare with ours</button><button class="btn ghost" type="button" data-act="guess-show">Just show me</button><span class="no small" id="g-msg" role="alert"></span></div>` : `${all ? guessVerdict(g, mine, ours) : ''}<div class="fbgrid" style="margin-top:22px"><div><h3>Check it another way</h3><p>${esc(g.check)}</p></div><div><h3>What moves the answer most</h3><p>${esc(g.moves)}</p></div></div>${nextRow('guesstimates', g.id)}`}</div></div>`;
   }
-  $('#drill').innerHTML = `${crumb('#guesstimates', 'Guesstimates')}<h1 style="max-width:18em">${esc(g.q)}</h1><p class="muted">${esc(g.way)} · ${esc(g.level)}</p>${body}`;
+  $('#drill').innerHTML = `${M.head('guesstimates', `${crumb('#guesstimates', 'Guesstimates')}<h1 style="max-width:18em">${esc(g.q)}</h1><p class="muted">${esc(g.way)} · ${esc(g.level)}</p>`)}${body}`;
   if (st === 0 && D.own) $('#g-own').value = D.own;
   if (focus) $(focus)?.focus({ preventScroll: true });
 }
@@ -700,7 +698,7 @@ function booksList() {
 }
 function books() {
   B.region = ''; B.q = '';
-  $('#v-books').innerHTML = `<div class="page"><h1>Casebooks</h1><p class="lead" style="max-width:44em">Consulting clubs write these for their own students: real interview cases, with transcripts and answers. Here are ${SCHOOLS.reduce((a, s) => a + s.b.length, 0)} editions from ${SCHOOLS.length} top schools, and where you can open each one. For ${BOOK_SCHOOLS.size} of them, a live interview can give you a new case of the same kind.</p>
+  $('#v-books').innerHTML = `<div class="page">${M.head('casebooks', `<h1>Casebooks</h1><p class="lead" style="max-width:44em">Consulting clubs write these for their own students: real interview cases, with transcripts and answers. Here are ${SCHOOLS.reduce((a, s) => a + s.b.length, 0)} editions from ${SCHOOLS.length} top schools, and where you can open each one. For ${BOOK_SCHOOLS.size} of them, a live interview can give you a new case of the same kind.</p>`)}
   <div class="row" style="margin-bottom:26px"><a class="btn primary" href="#find-a-case">Find a case by type or firm</a><a class="btn ghost" href="#lesson-casebook-use">How to use a casebook</a></div>${shelf()}
   <div class="filters" style="margin:44px 0 16px"><div class="chips scroll" role="group" aria-label="Region">${[['', 'All'], ...REGIONS].map(([k, n]) => `<button type="button" data-act="books-region" data-k="${k}" aria-pressed="${!k}">${esc(n)}</button>`).join('')}</div><label>Search<input type="search" id="books-q" placeholder="School or city"></label></div>
   <div id="books-list"></div>
@@ -718,9 +716,9 @@ const whereHtml = c => c[5].split(' ').map(p => { const [b, pg] = p.split(':'); 
 function finder() {
   const firms = Object.entries(CASES.reduce((a, c) => { if (c[4]) a[c[4]] = (a[c[4]] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   const sel = (id, label, any, opts, v) => `<label>${label}<select id="${id}" data-f="${id.slice(2)}"><option value="">${any}</option>${opts.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
-  $('#finder').innerHTML = `${crumb('#casebooks', 'Casebooks')}<h1>Case finder</h1><p class="lead" style="max-width:44em">${CASES.length} cases in 12 Indian casebooks: what each one is about, who asked it, and the page it’s on. Open the book, or ask a partner to run it for you.</p>
+  $('#finder').innerHTML = `${M.head('finder', `${crumb('#casebooks', 'Casebooks')}<h1>Case finder</h1><p class="lead" style="max-width:44em">${CASES.length} cases in 12 Indian casebooks: what each one is about, who asked it, and the page it’s on. Open the book, or ask a partner to run it for you.</p>`)}
   <div class="filters" id="find-f">${sel('f-type', 'Type', 'Any type', CASE_TOPICS.map(t => [t, TOPIC[t].name]), F.type)}${sel('f-level', 'Level', 'Any level', Object.entries(LEVEL), F.level)}${sel('f-sector', 'Sector', 'Any sector', Object.entries(SECTOR), F.sector)}${sel('f-firm', 'Firm', 'Any or not named', [['*', 'Any named firm'], ...firms.map(([n, k]) => [n, `${n} (${k})`])], F.firm)}${sel('f-book', 'Casebook', 'All 12', Object.entries(BOOKS).map(([k, b]) => [k, b.s]), F.book)}<label>Search<input type="search" id="f-q" value="${esc(F.q)}" placeholder="airline, coffee, bank…"></label></div>
-  <div class="row" style="margin:4px 0 18px"><button class="btn primary" type="button" data-act="find-pick">Pick one for me</button><label class="row" style="gap:8px;min-height:44px;cursor:pointer"><input type="checkbox" id="f-hide" style="width:20px;height:20px;accent-color:var(--btn)"${F.hide ? ' checked' : ''}>Hide the ones I’ve done</label><button class="link" type="button" data-act="find-clear">Clear the filters</button></div>
+  <div class="row" style="margin:4px 0 18px"><button class="btn primary" type="button" data-act="find-pick">Pick one for me</button><label class="row" style="gap:8px;min-height:44px;cursor:pointer"><input type="checkbox" id="f-hide"${F.hide ? ' checked' : ''}>Hide the ones I’ve done</label><button class="link" type="button" data-act="find-clear">Clear the filters</button></div>
   <div id="find-out"></div>`;
   F.n = 40; F.pick = null; finderList();
 }
@@ -728,7 +726,7 @@ function finderList() {
   const cs = found(), some = cs.slice(0, F.n), p = F.pick;
   $('#find-out').innerHTML = `${p ? `<div class="picked" role="status"><h3 tabindex="-1" id="picked">${esc(p[0])}</h3><p>${esc([TOPIC[p[1]].name, SECTOR[p[2]], LEVEL[p[3]], p[4] ? 'asked by ' + p[4] : ''].filter(Boolean).join(' · '))}</p><p>${whereHtml(p).replace(/<br>/g, ' or ')}</p></div>` : ''}
   <p class="muted" role="status">${cs.length ? plural(cs.length, 'case') : 'No case fits all of that. Take one filter off.'}</p>
-  ${cs.length ? `<table class="find"><thead><tr><th><span class="sr">Done</span></th><th>Case</th><th>Type</th><th>Sector</th><th>Level</th><th>Firm</th><th>Where (PDF page)</th></tr></thead><tbody>${some.map(c => { const k = caseKey(c), on = !!done(k); return `<tr class="${on ? 'on' : ''}"><td><button type="button" class="box" style="margin:0" data-act="find-done" data-k="${esc(k)}" aria-pressed="${on}" aria-label="Done: ${esc(c[0])}"></button></td><td>${esc(c[0])}</td><td>${esc(TOPIC[c[1]].name)}</td><td>${esc(SECTOR[c[2]] || '')}</td><td>${esc(LEVEL[c[3]] || '')}</td><td>${esc(c[4])}</td><td class="wh">${whereHtml(c)}</td></tr>`; }).join('')}</tbody></table>` : ''}
+  ${cs.length ? `<div class="casebox"><table class="find"><thead><tr><th><span class="sr">Done</span></th><th>Case</th><th>Type</th><th>Sector</th><th>Level</th><th>Firm</th><th>Where (PDF page)</th></tr></thead><tbody>${some.map(c => { const k = caseKey(c), on = !!done(k); return `<tr class="${on ? 'on' : ''}"><td><button type="button" class="box" style="margin:0" data-act="find-done" data-k="${esc(k)}" aria-pressed="${on}" aria-label="Done: ${esc(c[0])}"></button></td><td>${esc(c[0])}</td><td>${esc(TOPIC[c[1]].name)}</td><td>${esc(SECTOR[c[2]] || '')}</td><td>${esc(LEVEL[c[3]] || '')}</td><td>${esc(c[4])}</td><td class="wh">${whereHtml(c)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
   ${cs.length > F.n ? `<div class="row" style="margin-top:20px"><button class="btn" type="button" data-act="find-more">Show ${Math.min(40, cs.length - F.n)} more</button></div>` : ''}`;
 }
 function openFinder(o) { Object.assign(F, { type: '', sector: '', level: '', firm: '', book: '', q: '', hide: false }, o); if (location.hash === '#find-a-case') finder(); }

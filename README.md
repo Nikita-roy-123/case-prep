@@ -34,10 +34,11 @@ Then open http://127.0.0.1:8123.
 | --- | --- |
 | `index.html` | the page and its fixed parts |
 | `config.js` | the settings for accounts |
-| `style.css` | the styles of the site, light and dark: lessons, cases, interviews and casebooks |
-| `machine.css` | the styles of the games machine: Progress, the match before an interview, the maths sprint, and the points anywhere else |
-| `machine.js` | the machine itself: its screen, its dial, and what happens on the screen |
-| `pixels.js` | the pictures of the machine, drawn as rows of dots: positions, badges, people, furniture |
+| `style.css` | the look of the whole site, light and dark: colours, letters, buttons and panels, then page by page |
+| `machine.css` | the parts that show points: the pixel screen with its dial, the match before an interview, the maths sprint, and the Progress page. It uses the colours and letters of `style.css` |
+| `machine.js` | the pixel screen and its dial, what happens on the screen, and the pixel pictures as images |
+| `pixels.js` | every pixel picture of the site, drawn as rows of dots: lessons, kinds of case, positions, badges, people, furniture |
+| `signs.ttf` | a small font of our own with the signs that the pixel letters don’t have: ₹, arrows, ≈, ≤, ≥ and ✓ |
 | `fx.js` | two effects from React Bits, written again without React: a headline that comes in letter by letter, and a number that counts up. Their licence is at the top of the file |
 | `app.js` | navigation, live interviews, scoring, recaps, saving |
 | `gen.js`, `gen-entry-pricing.js`, `gen-growth-deals.js`, `gen-ops-estimates.js` | the case writer: 27 kinds of case, the schools whose books have them, and the made-up companies and numbers |
@@ -70,8 +71,10 @@ Then open http://127.0.0.1:8123.
 - **Add a written case:** add a line for it to `mocks.js`, and its text to the `play-….js` file of its type. The comments at the top of both explain the fields. Work out every number twice: the check in the case compares the student’s number with yours.
 - **Rewrite a written case:** raise its `v` in `mocks.js`, and keep the old tables under `was` in its `play-….js` file. Sessions that were played with the old text keep it, and unfinished ones start again.
 - **Change what a position or a badge takes:** `RANKS` and `badges` in `versus.js`. Nothing about them is stored, so a change also counts for past sessions.
-- **Change a picture on the machine:** each one is a list of rows in `pixels.js`, and each letter or number in a row is a dot. The comment at the top says which shade is which.
-- **Put something new on the machine:** it has three rules. Every point is a brick. You today are solid, and the you of before is a checkerboard. And there are only four shades, so there’s no grey, no shadow and no see-through colour.
+- **Change the colours:** they are all at the top of `style.css`, each as a pair, first for the light look and then for the dark one. The comment above them says what each is for. They are quiet on purpose, because people read here for a long time: the brick red is only for the main button of a page and for what stands for you.
+- **Change a picture:** each one is a list of rows in `pixels.js`, and each letter or number in a row is a dot. The comment at the top says which shade is which.
+- **Give a new lesson its picture:** add its id to `SIGN` in `pixels.js`, with the name of the picture. Without one, the lesson simply has none.
+- **Put something new on the pixel screen:** it has three rules. Every point is a brick. You today are solid, and the you of before is a checkerboard. And there are only four shades, so there’s no grey, no shadow and no see-through colour.
 - **Change what your own Claude is asked to do:** the interview and the quiz are in `portablePrompt` in `app.js`. A link that opens Claude can only hold so much text, so keep the short version, which phones use, under 2,000 characters once it is turned into a link, and the long one under 7,000.
 - **Teach the tutor something:** add a topic to one of the `know-….js` files. The comment at the top of `know.js` explains the lines of a topic.
 - **Add a kind of case:** copy one of the entries in a `gen-…js` file. Give its source schools exactly as they are named in `books.js`, and write the logic in your own words.

@@ -251,8 +251,8 @@ function poster(o) {
   <p>${m ? `${who === 'best' ? 'Your best match' : 'Your last match'} earned <b>${m.all}</b>: “${esc(m.s.caseTitle)}”, ${esc(facts)}.` : 'This is your first live interview. What you earn today is the number to beat next time.'}</p>
   ${last && rival(all, 'best') !== last ? segHtml('Play against', 'match-who', who, [['last', 'Beat my last'], ['best', 'Beat my best']]) : ''}
   <h2>${m ? 'How you win it' : 'How you get there'}</h2><div class="howto" data-say="how" aria-live="polite">${stops[k].how}</div>
-  <div class="row go"><button class="btn" type="button" data-act="match-go">${m ? 'Start the match' : 'Start the interview'}</button><button class="btn ghost" type="button" data-act="match-case">Choose another case</button></div></div>
-  <div class="ed-side"><p class="ed-name" data-say="name">${stops[k].name}</p><p class="ed-text" data-say="text">${stops[k].text}</p>${M.dial('Level', stops.length, k)}<div class="seg col" role="group" aria-label="Level">${stops.map((s, i) => `<button type="button" data-stop="${i}" aria-pressed="${i === k}">${s.value || 'Any'}</button>`).join('')}</div></div></div>${M.close}`;
+  <div class="row go"><button class="btn primary" type="button" data-act="match-go">${m ? 'Start the match' : 'Start the interview'}</button><button class="btn ghost" type="button" data-act="match-case">Choose another case</button></div></div>
+  <div class="ed-side"><p class="ed-name" data-say="name">${stops[k].name}</p><p class="ed-text" data-say="text">${stops[k].text}</p><div class="ed-vents"></div>${M.dial('Level', stops.length, k)}<div class="seg col" role="group" aria-label="Level">${stops.map((s, i) => `<button type="button" data-stop="${i}" aria-pressed="${i === k}">${s.value || 'Any'}</button>`).join('')}</div></div></div>${M.close}`;
 }
 // The same goal for the clock of an interview that is running.
 function goalFor(run) { const m = rival(matches().filter(x => x.id !== run.id), run.vs); return m && run.difficulty && HARD[run.difficulty] != null ? goalOf(m.all + 1, run.difficulty, run.topic, m) : null; }
@@ -394,13 +394,13 @@ function tableHtml(all, kind, cur) {
 }
 
 /* ------------------------------------------------------------------ badges */
-// Each one with its sign, what it takes, the session that earned it (m), and for the open ones how far you are (at, from 0 to 1).
+// Each one with its sign, what it takes (a case you stopped early doesn’t count for the ones about a score), the session that earned it (m), and for the open ones how far you are (at, from 0 to 1).
 function badges(all) {
-  const cases = all.filter(m => !isDrill(m)), vals = m => SKILLS.map(k => m.s.scores?.[k.id]).filter(v => typeof v === 'number'), rank = m => LEVELS.indexOf(m.s.difficulty), top = (list, f) => list.length ? Math.max(...list.map(f)) : 0; let run = 0, three = null;
+  const cases = all.filter(m => !isDrill(m)), whole = cases.filter(m => !m.s.part), vals = m => SKILLS.map(k => m.s.scores?.[k.id]).filter(v => typeof v === 'number'), rank = m => LEVELS.indexOf(m.s.difficulty), top = (list, f) => list.length ? Math.max(...list.map(f)) : 0; let run = 0, three = null;
   for (const m of all) { if (m.res === 'first') continue; run = m.res === 'won' ? run + 1 : 0; if (run === 3) three ||= m; }
   const pairs = m => m.prev ? rounds(m, rivalOf(m, 'last')).filter(x => x.d != null) : [], sweep = m => { const r = pairs(m); return r.length >= 5 && r.every(x => x.d > 0); };
   const days = [...new Set(Store.sessions.map(s => s.date))].sort(); let n = 0, five = ''; days.forEach((d, i) => { n = i && dayNo(d) - dayNo(days[i - 1]) === 1 ? n + 1 : 1; if (n >= 5) five ||= d; });
-  const now = winRuns(all).now, inRow = daysInRow().now, last = all[all.length - 1], deep = top(cases.filter(m => m.s.difficulty === 'Challenging'), m => m.score), spare = top(cases, m => m.p.fast), points = top(cases, m => m.all), score = top(cases, m => m.score);
+  const now = winRuns(all).now, inRow = daysInRow().now, last = all[all.length - 1], deep = top(whole.filter(m => m.s.difficulty === 'Challenging'), m => m.score), spare = top(cases, m => m.p.fast), points = top(cases, m => m.all), score = top(whole, m => m.score);
   const threes = top(cases, m => vals(m).filter(v => v >= 3).length), swept = top(cases, m => pairs(m).filter(x => x.d > 0).length), beat = (k, of) => k ? `${k} of ${of} so far` : '';
   const one = (icon, name, how, m, at = 0, soon = '', date = m?.s.date || '') => ({ icon, name, how, m: m || null, date, at: date ? 1 : clamp(at, 0, .95), soon: date ? '' : soon });
   return [
@@ -409,12 +409,12 @@ function badges(all) {
     one('back', 'Comeback', 'Win the match after a lost one.', all.find(m => m.res === 'won' && m.prev?.res === 'lost'), last?.res === 'lost' ? .5 : 0, last?.res === 'lost' ? `Win your next ${KIND[last.kind][1]}` : ''),
     one('hat', 'Hat-trick', 'Win three matches in a row.', three, now / 3, beat(Math.min(now, 3), 3)),
     one('stairs', 'Step up', 'Win on a harder case than the last one.', cases.find(m => m.res === 'won' && m.prev.s.difficulty && rank(m) > rank(m.prev))),
-    one('deep', 'Deep end', 'Score 6 or more in a challenging case.', cases.find(m => m.s.difficulty === 'Challenging' && m.score >= 6), deep / 6, deep ? `Your best so far: ${ten(deep)}` : ''),
+    one('deep', 'Deep end', 'Score 6 or more in a challenging case.', whole.find(m => m.s.difficulty === 'Challenging' && m.score >= 6), deep / 6, deep ? `Your best so far: ${ten(deep)}` : ''),
     one('clock', 'Ahead of time', 'Score 6 or more with 5 minutes to spare.', cases.find(m => m.p.fast >= 5), spare / 5, spare ? `${minutes(spare)} so far` : ''),
     one('hundred', 'Three figures', 'Earn 100 points in one case.', cases.find(m => m.all >= 100), points / 100, points ? `Your best so far: ${points}` : ''),
     one('broom', 'Clean sweep', 'Win every skill in one match.', cases.find(sweep), swept / 7, swept ? `${plural(swept, 'skill')} so far` : ''),
     one('wheel', 'All-rounder', 'Score 3 or more in every skill, in one case.', cases.find(m => vals(m).length >= 6 && vals(m).every(v => v >= 3)), threes / 7, threes ? `${plural(threes, 'skill')} so far` : ''),
-    one('star', 'Top marks', 'Score 8 or more in a case.', cases.find(m => m.score >= 8), score / 8, score ? `Your best so far: ${ten(score)}` : ''),
+    one('star', 'Top marks', 'Score 8 or more in a case.', whole.find(m => m.score >= 8), score / 8, score ? `Your best so far: ${ten(score)}` : ''),
     one('days', 'Five days', 'Practise five days in a row.', all.find(m => m.s.date === five), inRow / 5, inRow > 1 ? beat(Math.min(inRow, 5), 5) : '', five)
   ];
 }
@@ -459,7 +459,7 @@ function line(id) {
   const all = matches(), m = all.find(x => x.id === id); if (!m) return '';
   const what = KIND[m.kind][1], head = m.prev ? { won: 'You beat yourself', lost: 'Your last one was better', draw: 'A draw with yourself' }[m.res] + (m.by ? ' ' + m.by : '') : `Your first ${what}`;
   const text = !m.prev ? 'That’s the number to beat next time.' : `Your last ${what} earned ${m.prev.all}.${m.top ? ' That’s a new record.' : m.res === 'won' ? ` Your best is still ${Math.max(...m.line.slice(0, m.i).map(x => x.all))}.` : ''}`;
-  return `<div class="ed night vs1"><span class="tw">${M.bar(partsOf(m.p))}${m.prev ? M.bar(partsOf(m.prev.p), 1) : ''}</span><p class="pt"><ck-count data-key="line${esc(m.id)}">${m.all}</ck-count><small>${m.all === 1 ? 'point' : 'points'}</small></p>
+  return `<div class="vs1"><span class="tw">${M.bar(partsOf(m.p))}${m.prev ? M.bar(partsOf(m.prev.p), 1) : ''}</span><p class="pt"><ck-count data-key="line${esc(m.id)}">${m.all}</ck-count><small>${m.all === 1 ? 'point' : 'points'}</small></p>
   <div><p class="vd">${head}</p><p>${m.p.hard || m.p.fast ? `${receipt(m)}. ` : ''}${text} <button class="link" type="button" data-act="vs-match" data-id="${esc(m.id)}">See the match</button></p></div>${gainHtml(all, m)}</div>`;
 }
 const plain = h => h.replace(/<[^>]+>/g, '');

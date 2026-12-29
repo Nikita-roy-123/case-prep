@@ -1,9 +1,9 @@
 // You versus you. Every scored session earns points and plays against your last one of the same kind, so a live interview is never
 // measured against a maths sprint. Before an interview you see what it takes to win, at its end and on the scorecard who won, and on the
-// Progress page all of it. Cases also move you along a road of seven positions, and there are badges to earn. Nothing here is stored: it all
-// follows from the sessions.
+// Progress page all of it. Cases also take you up a building with seven floors, one for each position, and there are badges to earn. Nothing here is stored: it all
+// follows from the sessions. The pictures and the console come from machine.js.
 window.CK_VERSUS = api => {
-const B = window.CK_BADGES;
+const M = window.CK_MACHINE;
 const { $, esc, SKILLS, MOCKS, S, Store, avg, clamp, fmt1, plural, mmss, durLabel, dayKey, dayLabel, completed } = api;
 
 const KIND = { live: ['Live interviews', 'live interview'], play: ['Written cases', 'written case'], sprint: ['Maths sprints', 'maths sprint'], quiz: ['Spoken quizzes', 'spoken quiz'] };
@@ -88,12 +88,12 @@ const row = (x, a, b) => { const d = a != null && b != null ? r1(a - b) : null; 
 // How the points add up, part by part.
 function pointRows(m, r) {
   const f = factsOf(m), name = { ans: isDrill(m) ? 'Right answers' : 'Answers', hard: 'Difficulty', fast: 'Speed' };
-  return (m.kind === 'quiz' ? ['ans'] : m.kind === 'sprint' ? ['ans', 'fast'] : PARTS).map(k => row({ name: name[k], max: 100, show: String, fa: f[k], fb: r?.facts[k] || '' }, m.p[k], r ? r.p[k] : null));
+  return (m.kind === 'quiz' ? ['ans'] : m.kind === 'sprint' ? ['ans', 'fast'] : PARTS).map(k => row({ k, name: name[k], show: String, fa: f[k], fb: r?.facts[k] || '' }, m.p[k], r ? r.p[k] : null));
 }
 // Skill by skill: what you had this time, what you had then, and who takes the point.
 function rounds(m, r) {
   const one = v => typeof v === 'number' ? r1(v) : null;
-  return isDrill(m) ? [] : SKILLS.map(k => row({ id: k.id, name: k.name, lesson: k.lesson, max: 5, show: fmt1 }, one(m.s.scores?.[k.id]), one(r?.skills[k.id])));
+  return isDrill(m) ? [] : SKILLS.map(k => row({ id: k.id, name: k.name, lesson: k.lesson, show: fmt1 }, one(m.s.scores?.[k.id]), one(r?.skills[k.id])));
 }
 
 /* ------------------------------------------------------------------ where you stand: better, steady or slipping, and why */
@@ -153,15 +153,13 @@ function level(all) {
   for (let x = 1; next && x <= CAP && !need; x++) if (Math.round(avg([...two, x])) >= next.from) need = x;   // what the next case has to earn for a step up, if one case can do it
   return { v: n ? at(n) : 0, i, name: RANKS[i][0], n: Math.min(n, 3), last: cs[n - 1] || null, ups, next, need };
 }
-const LINE = { up: 'M4 40 21 29l13 6 24-25M43 9h16v16', flat: 'M4 25l15-4 15 7 24-3M48 14l11 11-11 11', down: 'M4 9l17 12 13-6 24 25M43 41h16V25', early: 'M4 40 21 29M34 25h.1M46 25h.1M58 25h.1' };
-const trendIcon = v => `<svg class="ti" viewBox="0 0 64 50" aria-hidden="true"><path d="${LINE[v]}" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* ------------------------------------------------------------------ the road from Applicant to Partner */
+
+/* ------------------------------------------------------------------ the way from Applicant to Partner: a building with seven floors */
+const LOOK = ['cv', 'mug', 'laptop', 'tree', 'team', 'suitcase', 'crown'];   // the picture of each position
+const partsOf = p => [p.ans, p.hard, p.fast];
 // The part of the way to the next position that your last three cases have covered.
-const covered = l => l.next ? clamp((l.v - RANKS[l.i][1]) / (l.next.from - RANKS[l.i][1]), 0, 1) : 1;
-function roadHtml(l, cls = '') {
-  const note = i => i === l.i ? 'You’re here' : i < l.i ? (i ? midDay(l.ups[i - 1].m.s.date).replace(/^t|^y/, x => x.toUpperCase()) : 'Done') : `From ${RANKS[i][1]} points`;
-  return `<ol class="road${cls ? ' ' + cls : ''}" style="--p:${Math.round(covered(l) * 100) / 100}">${RANKS.map(([name], i) => `<li class="${i < l.i ? 'past' : i === l.i ? 'now' : i === l.i + 1 ? 'next' : 'far'}"${i === l.i ? ' aria-current="step"' : ''}>${B.rank(i, i <= l.i ? 'has' : 'open')}<span class="rn">${name}</span><small>${esc(note(i))}</small></li>`).join('')}</ol>`;
-}
+const covered = l => l.next ? clamp((l.v - RANKS[l.i][1]) / (l.next.from - RANKS[l.i][1]), 0, .95) : 1;
+const onDay = k => { const d = midDay(k); return /^(today|yesterday)$/.test(d) ? d : 'on ' + d; };
 const formText = l => !l.n ? '' : l.n > 1 ? `Your ${l.n < 3 ? 'first' : 'last'} ${WORDS[l.n]} cases earned ${l.v} points each on average.` : `Your first case earned ${plural(l.v, 'point')}.`;
 // What it takes to move up. win: the points that win the next match, if there is one to win.
 function stepText(l, win) {
@@ -171,17 +169,33 @@ function stepText(l, win) {
   if (l.need) return `Earn <b>${plural(l.need, 'point')}</b> or more in your next case, and you’re <b>${aRank(l.next.i)}</b>.`;
   return `<b>${l.next.name}</b> starts at an average of ${l.next.from}, so you need a few strong cases in a row.`;
 }
-// The road at the top of the Progress page.
-function wayHtml(all) {
-  const l = level(all), r = rival(all);
-  return `<section class="way" aria-labelledby="way-h"><div class="wayh">${B.rank(l.i)}<div><p class="over">Your position</p><h2 id="way-h">${l.name}</h2><p>${formText(l)} ${l.n && l.v < RANKS[l.i][1] ? `That’s below your best form, but nobody takes ${aRank(l.i)}’s badge away. ` : ''}${stepText(l, r && r.all + 1)}</p></div><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a></div>${roadHtml(l)}</section>`;
+// What the console says about a floor when the dial points at it.
+function stopText(l, i, win) {
+  if (i < l.i) { const m = i ? l.ups[i - 1].m : null; return m ? `You got here ${esc(onDay(m.s.date))}, with “${esc(m.s.caseTitle)}”.` : 'The lobby. Everybody starts here.'; }
+  if (i === l.i) return `You’re here. ${formText(l) || 'Every case earns points, and points take you up.'}`;
+  return i === l.i + 1 ? stepText(l, win) : `It starts at an average of ${RANKS[i][1]} points over three cases.`;
 }
-// The same in short, for the home page.
-function climb() {
-  const all = matches(), l = level(all), r = rival(all);
-  const head = !all.length ? 'From Applicant to Partner' : l.next ? `Ready to beat your past self and move up to ${l.next.name}?` : 'Ready to beat your past self?';
-  const text = !all.length ? `Every case earns points, and points move you up. ${stepText(l)}` : `${r ? `Your last live interview earned <b>${plural(r.all, 'point')}</b>. That’s the number to beat. ` : ''}${stepText(l, r && r.all + 1)}`;
-  return `<div class="headrow"><div><h2>${head}</h2><p>${text}</p></div><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a></div>${roadHtml(l, 'slim')}`;
+// The stage of the Progress page and of the home page: words, the console with the building, and something on the floor below it.
+function stage(all, o) {
+  const l = level(all), r = rival(all), stops = RANKS.map(([name], i) => ({ name, text: stopText(l, i, r && r.all + 1) }));
+  const of = { at: l.i, part: covered(l), k: l.i, stops, names: RANKS.map(x => x[0]), notes: RANKS.map(([, from], i) => i === l.i ? (l.n ? l.v + ' PTS' : 'START') : i < l.i ? 'DONE' : 'FROM ' + from) };
+  return `${M.open('lift', of)}<div class="wrap stage"><div>${o.head(l)}<p class="lede">${o.text(l, r)}</p><div class="row"><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a>${o.more || ''}</div>${o.foot || ''}</div>
+  <div class="ed-console">${M.screen()}<div class="ed-side"><p class="ed-name" data-say="name">${l.name}</p><p class="ed-text" data-say="text">${stops[l.i].text}</p><div class="ed-vents"></div>${M.dial('Floor', RANKS.length, l.i)}</div></div></div>
+  <div class="ed-floor"><div class="wrap">${o.floor(l)}</div></div>${M.close}`;
+}
+// The seven positions as a list. Choosing one sends the lift there.
+function roadHtml(l) {
+  const note = i => i === l.i ? 'You’re here' : i < l.i ? (i ? Up(midDay(l.ups[i - 1].m.s.date)) : 'Done') : `From ${RANKS[i][1]} points`;
+  return `<h2 class="sr">The seven positions</h2><ol class="ed-show road">${RANKS.map(([name], i) => `<li${i === l.i ? ' aria-current="step"' : ''}><button type="button" class="ed-exhibit${i === l.i ? ' now' : i > l.i ? ' open' : ''}" data-stop="${i}" aria-pressed="${i === l.i}">${M.pic(LOOK[i], i <= l.i ? 1 : i === l.i + 1 ? covered(l) : 0)}<span class="nm">${name}</span><span>${esc(note(i))}</span></button></li>`).join('')}</ol>`;
+}
+// On the home page the day’s set stands on the floor.
+function climb(floor) {
+  const all = matches();
+  return stage(all, {
+    head: l => `<h2>${!all.length ? 'From Applicant to Partner' : l.next ? `Next floor: ${l.next.name}` : 'The top floor is yours'}</h2>`,
+    text: (l, r) => !all.length ? `Every case earns points, and points take you up, floor by floor. ${stepText(l)}` : `${short('home')} ${r ? `Your last live interview earned <b>${plural(r.all, 'point')}</b>. That’s the number to beat. ` : ''}${stepText(l, r && r.all + 1)}`,
+    more: all.length ? '<a class="btn" href="#progress">Your progress</a>' : '', foot: '<p class="small">Wherever you are today, keep coming back and you’ll meet a better version of yourself.</p>', floor: () => floor
+  });
 }
 
 /* ------------------------------------------------------------------ before the match */
@@ -211,29 +225,34 @@ function goalOf(points, diff, topic, m) {
 }
 // The three things to do, each with what you did last time.
 function aimsHtml(g, m, who) {
-  const then = who === 'best' ? 'In your best match' : 'Last time', h = m?.s.hints || 0, was = m ? r1(m.s.overall) : 0, aim = (k, b, t) => `<li>${B.icon(k)}<span><b>${b}</b><small>${t}</small></span></li>`;
-  const clock = g.spare ? aim('clock', `${minutes(g.by)} or less`, m?.s.durationSec ? `${then} you took ${used(m.s)} of ${m.p.mins}.` : 'Every minute you save is worth a point.')
-    : aim('clock', `Within ${minutes(g.mins)}`, g.score < GOOD ? `Speed only counts from a score of ${GOOD}, so take your time.` : 'That’s the time for this level.');
+  const then = who === 'best' ? 'In your best match' : 'Last time', h = m?.s.hints || 0, was = m ? r1(m.s.overall) : 0, aim = (k, b, t) => `<li>${M.pic(k)}<span><b>${b}</b><small>${t}</small></span></li>`;
+  const clock = g.spare ? aim('timer', `${minutes(g.by)} or less`, m?.s.durationSec ? `${then} you took ${used(m.s)} of ${m.p.mins}.` : 'Every minute you save is worth a point.')
+    : aim('timer', `Within ${minutes(g.mins)}`, g.score < GOOD ? `Speed only counts from a score of ${GOOD}, so take your time.` : 'That’s the time for this level.');
   const hints = aim('bulb', h > 1 ? `Fewer than ${h} hints` : 'No hints', `${!m ? '' : h ? `${then} you used ${h === 1 ? 'one' : h}. ` : `${then} you needed none. `}Each one costs about a point.`);
-  const score = aim('aim', `${g.score === 10 ? 'A 10' : `${fmt1(g.score)} or more`} out of 10`, !m ? `That’s ${g.points} points at this level.` : m.s.part ? `${then} you stopped after ${share(m.s)}.` : g.score === was ? `The same as ${who === 'best' ? 'in your best match' : 'last time'}.` : g.score < was && HARD[g.diff] > (HARD[m.s.difficulty] || 0) ? `${then} you had ${ten(was)}, but a harder case counts more.` : `${then} you had ${ten(was)}.`);
-  return `<ul class="aims">${clock}${hints}${score}</ul>`;
+  const score = aim('target', `${g.score === 10 ? 'A 10' : `${fmt1(g.score)} or more`} out of 10`, !m ? `That’s ${g.points} points at this level.` : m.s.part ? `${then} you stopped after ${share(m.s)}.` : g.score === was ? `The same as ${who === 'best' ? 'in your best match' : 'last time'}.` : g.score < was && HARD[g.diff] > (HARD[m.s.difficulty] || 0) ? `${then} you had ${ten(was)}, but a harder case counts more.` : `${then} you had ${ten(was)}.`);
+  return `<ul class="aims">${score}${clock}${hints}</ul>`;
 }
-// The poster of the next match. o: { topic, what (such as "a pricing case"), diff ('' is any level), who }.
+// The bricks of such a match: what a goal is made of. If even a 10 can’t win at a level, these are all that it has.
+function planOf(g) { const ans = Math.round((g.score || 10) * 10); return [ans, Math.round(ans * HARD[g.diff]), g.score ? g.spare : Math.min(MOST, g.mins - 5)]; }
+const segHtml = (label, act, now, opts) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([k, t]) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${k === now}">${t}</button>`).join('')}</div>`;
+// The console before a match: the tower to beat, and next to it the one you’d have to build. The dial is the level: a harder case brings its own
+// bricks, so it takes fewer good answers. o: { topic, what (such as "a pricing case"), diff ('' is any level), who }.
 function poster(o) {
-  const all = matches(), l = level(all), last = rival(all), m = rival(all, o.who), who = m && m === last ? 'last' : o.who, target = m ? m.all + 1 : l.need || 0;
-  const g = o.diff && target ? goalOf(target, o.diff, o.topic, m) : null, seg = (label, act, now, opts) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([k, t]) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${k === now}">${t}</button>`).join('')}</div>`;
-  const low = m ? lowOf(m) : null, mins = o.diff ? ` <i>${minutes(minutesOf({ mode: 'case', topic: o.topic, difficulty: o.diff }))}</i>` : '';
-  const facts = m && [`${ten(m.score)} out of 10`, m.s.durationSec && `${used(m.s)} of ${m.p.mins} min`, m.s.hints && plural(m.s.hints, 'hint')].filter(Boolean).map(x => `<i>${esc(x)}</i>`).join(' ');
-  return `<div class="duel" id="match-box"><div class="ring">
-  ${side('a', 'You, today', target || '?', esc(Up(o.what)), `<i>${o.diff || 'Any level'}</i>${mins}`, '', m ? 'points to win' : target ? `points make you ${aRank(l.next.i)}` : 'points')}
-  ${m ? side('b', who === 'best' ? 'You, at your best' : 'You, last match', m.all, esc(m.s.caseTitle), whenOf(m.s) + ' ' + facts) : side('b', 'No match yet', '–', 'This is your first live interview.', 'What you earn today is the number to beat next time.')}
-  <p class="seal vs" aria-hidden="true"><b>VS</b></p></div>
-  <div class="goal"><div class="goalh"><h2>${m ? 'How you win it' : 'How you get there'}</h2>${last && rival(all, 'best') !== last ? seg('Play against', 'match-who', who, [['last', 'Beat my last'], ['best', 'Beat my best']]) : ''}</div>
-  ${seg('Level', 'match-level', o.diff || '', [['', 'Any'], ...LEVELS.map(d => [d, d])])}
-  ${!o.diff ? `<p class="gnote">What it takes depends on the level. ${m ? 'You’ll see it when the case starts.' : 'Choose one to see it.'}</p>` : !g ? '<p class="gnote">You’ve reached the top. Show that you belong there.</p>' : g.score ? aimsHtml(g, m, who) : `<p class="gnote">${Up(aCase(o.diff))} ${o.topic === 'guesstimate' ? 'guesstimate' : 'case'} earns ${g.top} points at most, so it can’t ${m ? `beat ${m.all}` : `make you ${aRank(l.next.i)}`}. ${o.diff !== LEVELS[LEVELS.length - 1] ? 'Choose a harder one.' : o.topic === 'guesstimate' ? 'Choose another kind of case.' : 'That’s as good as it gets, so try to match it.'}</p>`}
-  ${low && g?.score ? `<p class="gtip">Your easiest points are in ${low.k.name.toLowerCase()}, at ${fmt1(low.v)} out of 5 ${who === 'best' ? 'then' : 'last time'}. <a href="#lesson-${esc(low.k.lesson)}">Go over it first</a></p>` : ''}
-  <div class="row"><button class="btn primary" type="button" data-act="match-go">${m ? 'Start the match' : 'Start the interview'}</button><button class="btn ghost" type="button" data-act="match-case">Choose another case</button></div></div>
-  <a class="stepup" href="#progress">${B.rank(l.i)}<span><b>You’re ${aRank(l.i)}.</b> ${stepText(l, m ? target : 0)}</span>${l.next ? B.rank(l.next.i, 'open') : ''}</a></div>`;
+  const all = matches(), l = level(all), last = rival(all), m = rival(all, o.who), who = m && m === last ? 'last' : o.who, target = m ? m.all + 1 : l.need || 0, low = m ? lowOf(m) : null, kind = o.topic === 'guesstimate' ? 'guesstimate' : 'case';
+  const stops = ['', ...LEVELS].map(d => {
+    const g = d && target ? goalOf(target, d, o.topic, m) : null, tip = low && g?.score ? `<p class="gtip">Your easiest points are in ${low.k.name.toLowerCase()}, at ${fmt1(low.v)} out of 5 ${who === 'best' ? 'then' : 'last time'}. <a href="#lesson-${esc(low.k.lesson)}">Go over it first</a></p>` : '';
+    const how = !d ? `<p>What it takes depends on the level. ${m ? 'You’ll see it when the case starts.' : 'Turn the dial to see it.'}</p>` : !g ? '<p>You’ve reached the top. Show that you belong there.</p>' : g.score ? aimsHtml(g, m, who) + tip
+      : `<p>${Up(aCase(d))} ${kind} earns ${g.top} points at most, so it can’t ${m ? `beat ${m.all}` : `make you ${aRank(l.next.i)}`}. ${d !== LEVELS[LEVELS.length - 1] ? 'Choose a harder one.' : o.topic === 'guesstimate' ? 'Choose another kind of case.' : 'That’s as good as it gets, so try to match it.'}</p>`;
+    return { name: d || 'Any level', value: d, text: `${esc(Up(o.what))}${d ? `, ${minutes(minutesOf({ mode: 'case', topic: o.topic, difficulty: d }))}` : ''}.`, how, parts: g && planOf(g) };
+  });
+  const k = Math.max(0, stops.findIndex(s => s.value === (o.diff || ''))), facts = m && [midDay(m.s.date), m.s.difficulty.toLowerCase(), `${ten(m.score)} out of 10`, m.s.durationSec && `${used(m.s)} of ${m.p.mins} min`, m.s.hints && plural(m.s.hints, 'hint')].filter(Boolean).join(', ');
+  return `${M.open('towers', { plan: 1, k, stops, b: m && partsOf(m.p), la: 'TODAY', lb: !m ? 'NEXT TIME' : who === 'best' ? 'YOUR BEST' : 'LAST TIME', mid: m ? 'VS' : '' })}<div class="ed-console poster" id="match-box"><div class="ed-left">${M.screen()}<p class="up"><a href="#progress">You’re ${aRank(l.i)}.</a> ${stepText(l, m ? target : 0)}</p></div>
+  <div class="ed-mid"><p class="towin"><b>${target || '?'}</b> ${m ? 'points to win' : target ? `points make you ${aRank(l.next.i)}` : 'points'}</p>
+  <p>${m ? `${who === 'best' ? 'Your best match' : 'Your last match'} earned <b>${m.all}</b>: “${esc(m.s.caseTitle)}”, ${esc(facts)}.` : 'This is your first live interview. What you earn today is the number to beat next time.'}</p>
+  ${last && rival(all, 'best') !== last ? segHtml('Play against', 'match-who', who, [['last', 'Beat my last'], ['best', 'Beat my best']]) : ''}
+  <h2>${m ? 'How you win it' : 'How you get there'}</h2><div class="howto" data-say="how" aria-live="polite">${stops[k].how}</div>
+  <div class="row go"><button class="btn" type="button" data-act="match-go">${m ? 'Start the match' : 'Start the interview'}</button><button class="btn ghost" type="button" data-act="match-case">Choose another case</button></div></div>
+  <div class="ed-side"><p class="ed-name" data-say="name">${stops[k].name}</p><p class="ed-text" data-say="text">${stops[k].text}</p>${M.dial('Level', stops.length, k)}<div class="seg col" role="group" aria-label="Level">${stops.map((s, i) => `<button type="button" data-stop="${i}" aria-pressed="${i === k}">${s.value || 'Any'}</button>`).join('')}</div></div></div>${M.close}`;
 }
 // The same goal for the clock of an interview that is running.
 function goalFor(run) { const m = rival(matches().filter(x => x.id !== run.id), run.vs); return m && run.difficulty && HARD[run.difficulty] != null ? goalOf(m.all + 1, run.difficulty, run.topic, m) : null; }
@@ -241,11 +260,11 @@ const mainKind = all => ([...all].reverse().find(m => !isDrill(m)) || all[all.le
 function standHtml(all, kind) {
   const have = Object.keys(KIND).filter(k => all.some(m => m.kind === k)), main = kind === 'all' ? mainKind(all) : kind, t = trend(all.filter(m => m.kind === main)), rest = kind === 'all' ? have.filter(k => k !== main).map(k => trend(all.filter(m => m.kind === k))) : [];
   const tip = advice(t), away = Math.round((new Date(dayKey() + 'T12:00:00') - new Date(all[all.length - 1].s.date + 'T12:00:00')) / 864e5);
-  const small = x => x.v === 'early' ? `<b>Too early to tell</b> for ${many(x.kind)}: ${x.n} so far.` : `<b class="${{ up: 'won', down: 'lost', flat: '' }[x.v]}">${{ up: 'Getting better', flat: 'Holding steady', down: 'Slipping' }[x.v]}</b> ${x.v === 'up' ? 'at' : 'in'} ${many(x.kind)}: ${x.a} points each on average, ${x.b} before.`;
-  return `<section class="stand v-${t.v}" aria-labelledby="st-h"><div class="vd">${trendIcon(t.v)}<div><h2 id="st-h">${trendHead(t)}</h2><p>${trendText(t)}</p>
-  ${whyList(t).length ? `<ul class="why" aria-label="Why">${whyList(t).map(w => `<li><span class="${w.d > 0 ? 'won' : w.k === 'hard' ? '' : 'lost'}">${w.d > 0 ? '+' : '−'}${Math.abs(w.d)}</span> ${w.word}</li>`).join('')}</ul>` : ''}
+  const small = x => x.v === 'early' ? `<b>Too early to tell</b> for ${many(x.kind)}: ${x.n} so far.` : `<b>${{ up: 'Getting better', flat: 'Holding steady', down: 'Slipping' }[x.v]}</b> ${x.v === 'up' ? 'at' : 'in'} ${many(x.kind)}: ${x.a} points each on average, ${x.b} before.`;
+  return `<div class="stand">${M.pic(t.v === 'early' ? 'clock' : t.v)}<div><h2 id="st-h">${trendHead(t)}</h2><p>${trendText(t)}</p>
+  ${whyList(t).length ? `<ul class="whys" aria-label="Why">${whyList(t).map(w => `<li><b>${w.d > 0 ? '+' : '−'}${Math.abs(w.d)}</b> ${w.word}</li>`).join('')}</ul>` : ''}
   ${tip || away > 3 ? `<p class="adv">${[away > 3 ? `Your last session was ${away} days ago.` : '', tip].filter(Boolean).join(' ')}</p>` : ''}
-  ${rest.length ? `<ul class="rest">${rest.map(x => `<li>${small(x)}</li>`).join('')}</ul>` : ''}</div></div></section>`;
+  ${rest.length ? `<ul class="rest">${rest.map(x => `<li>${small(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
 }
 const rulesHtml = kinds => `<details class="howpts"><summary>How the points work</summary><ul>
 <li><b>Answers:</b> your score out of 10, times 10. A 7.4 earns 74 points.</li>
@@ -255,26 +274,31 @@ ${kinds.includes('sprint') ? `<li><b>Maths sprints:</b> 10 points for each right
 <li><b>The time you have:</b> a written case shows its minutes next to the title. A live interview has 20 if it’s easy, 25 if it’s moderate and 30 if it’s challenging, and a live guesstimate has 15. The clock stands still while you compare your answer with a strong one, so take your time over those.</li>
 <li><b>Your position</b> comes from your average over your last three cases: ${andList(RANKS.slice(1).map(([n, v]) => `${n} from ${v}`))}. A case can take you one step up, and you never step down.</li></ul></details>`;
 
-/* ------------------------------------------------------------------ the poster and the duel */
-let shown = '';   // the match on the screen, so that the seal lands only when it is a new one
-const side = (cls, name, n, title, when, extra = '', unit = n === '–' ? '' : n === 1 ? 'point' : 'points') => `<div class="corner ${cls}"><span class="lb">${name}</span><span class="pt">${n}</span><span class="un">${unit}</span><span class="wh">${title}</span><small>${when}</small>${extra}</div>`;
+/* ------------------------------------------------------------------ the match */
+let shown = '';   // the match on the screen, so that the towers only go up when it is a new one
 const signed = x => !x.d ? 'level' : (x.d > 0 ? '+' : '−') + x.show(Math.abs(x.d));
-function boutsHtml(rows, r, cls = '') {
-  const bar = (x, val, side) => `<span class="b ${side}">${val == null ? '' : `<i style="width:${Math.max(val ? 2 : 0, Math.min(100, val / x.max * 100))}%"></i>`}</span>`;
-  const say = (x, v, f) => v == null ? 'not scored' : x.show(v) + (f ? ` (${f})` : '');
-  return `<ul class="bouts ${cls}">${rows.map(x => `<li><span class="sr">${esc(`${x.name}: ${say(x, x.a, x.fa)} this time${r ? `, ${say(x, x.b, x.fb)} for ${r.name.toLowerCase()}` : ''}.${x.res ? ` ${x.res === 'draw' ? 'Level' : 'You ' + x.res + ' this one'}.` : ''}`)}</span><span class="n${x.res === 'won' ? ' win' : ''}" aria-hidden="true">${x.a == null ? '–' : x.show(x.a)}</span>${bar(x, x.a, 'l')}<span class="nm" aria-hidden="true">${esc(x.name)}${x.res ? ` <small class="${x.res}">${signed(x)}</small>` : ''}</span>${bar(x, r ? x.b : null, 'r')}<span class="n r${x.res === 'lost' ? ' win' : ''}" aria-hidden="true">${!r ? '' : x.b == null ? '–' : x.show(x.b)}</span>${x.fa != null ? `<span class="f" aria-hidden="true">${esc(x.fa)}</span><span class="f r" aria-hidden="true">${esc(x.fb)}</span>` : ''}</li>`).join('')}</ul>`;
+// How the points add up, as a bill: every part with its colour in the tower.
+function sumsHtml(m, r) {
+  const cell = (v, f) => v == null ? '<td>–</td>' : `<td><b>${v}</b>${f ? `<small>${esc(f)}</small>` : ''}</td>`;
+  return `<table class="sums"><caption class="sr">How the points add up</caption><thead><tr><th scope="col"><span class="sr">Part</span></th><th scope="col">This time</th>${r ? `<th scope="col">${r.short}</th><th scope="col"><span class="sr">Difference</span></th>` : ''}</tr></thead>
+  <tbody>${pointRows(m, r).map(x => `<tr><th scope="row"><i class="k-${x.k}"></i>${x.name}</th>${cell(x.a, x.fa)}${r ? cell(x.b, x.fb) + `<td class="df">${x.res ? signed(x) : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+}
+// Skill by skill: this time solid, and the time before under it as a checkerboard.
+function skillsHtml(rows, r) {
+  const say = v => v == null ? 'not scored' : fmt1(v), bar = (v, cls) => `<i class="${cls}" style="--v:${v == null ? 0 : v / 5}"></i>`;
+  return `<ul class="skills">${rows.map(x => `<li><span class="sr">${esc(`${x.name}: ${say(x.a)} this time${r ? `, ${say(x.b)} for ${r.name.toLowerCase()}` : ''}.${x.res ? ` ${x.res === 'draw' ? 'Level' : 'You ' + x.res + ' this one'}.` : ''}`)}</span><span class="nm" aria-hidden="true">${esc(x.name)}</span><span class="bs" aria-hidden="true">${bar(x.a, 'a')}${r ? bar(x.b, 'b') : ''}</span><b aria-hidden="true">${x.a == null ? '–' : fmt1(x.a)}</b><small aria-hidden="true">${x.res ? signed(x) : ''}</small></li>`).join('')}</ul>`;
 }
 function duelHtml(m, who) {
   const r = rivalOf(m, who), v = r && judge(m, r.all), rows = rounds(m, r).filter(x => x.a != null || x.b != null), key = m.id + who, fresh = shown !== key; shown = key;
   const cnt = k => rows.filter(x => x.res === k).length, tally = [cnt('won') && `won ${cnt('won')}`, cnt('lost') && `lost ${cnt('lost')}`, cnt('draw') && `drew ${cnt('draw')}`].filter(Boolean);
   const byGap = rows.filter(x => Math.abs(x.d) >= .3 && x.lesson).sort((a, b) => b.d - a.d), up = byGap[0]?.d > 0 ? byGap[0] : null, down = byGap[byGap.length - 1]?.d < 0 ? byGap[byGap.length - 1] : null;
-  const heads = (h, on) => `<div class="bhead${on ? '' : ' solo'}">${on ? '<span class="sw a">This time</span>' : ''}<h2>${h}</h2>${on ? `<span class="sw b">${r ? r.short : 'Next time'}</span>` : ''}</div>`;
-  return `<section class="duel${fresh ? ' fresh' : ''}" id="duel" aria-label="Session ${m.no} against ${r ? r.name.toLowerCase() : 'nobody yet'}" tabindex="-1">
-  <div class="ring">${side('a', 'You, this time', m.all, esc(m.s.caseTitle), whenOf(m.s), m.top ? '<span class="flag">New record</span>' : '')}
-  ${r ? side('b', r.name, r.all, esc(r.title), r.when) : side('b', 'No rival yet', '–', `This is your first ${KIND[m.kind][1]}.`, 'Next time, you play against these points.')}
-  ${r ? `<p class="seal ${v.res}"><b>${RES[v.res]}</b>${v.by ? `<span>${v.by}</span>` : ''}</p>` : ''}</div>
-  ${heads('How the points add up', true)}${boutsHtml(pointRows(m, r), r, 'sum')}
-  ${rows.length ? heads('Skill by skill, out of 5') + boutsHtml(rows, r) : ''}
+  const who1 = (cls, n, name, title, when, more = '') => `<div class="${cls}"><span class="pt">${n}</span><span><b>${name}</b><span class="wh">${title}</span><small>${when}</small>${more}</span></div>`;
+  return `<section class="duel ed-panel" id="duel" aria-label="Session ${m.no} against ${r ? r.name.toLowerCase() : 'nobody yet'}" tabindex="-1"><div class="dtop">
+  ${M.open('towers', { a: partsOf(m.p), b: r && partsOf(r.p), la: 'THIS TIME', lb: r ? r.short.toUpperCase() : 'NEXT TIME', mid: v ? RES[v.res].toUpperCase() : '', done: fresh ? 0 : 1 })}${M.screen()}${M.close}
+  <div class="dtext"><p class="vd">${v ? `${RES[v.res]}${v.by ? ` ${v.by}` : ' with yourself'}` : 'First match'}</p>
+  <div class="pair">${who1('me', `<ck-count data-key="${esc(key)}">${m.all}</ck-count>`, 'You, this time', esc(m.s.caseTitle), whenOf(m.s), m.top ? '<span class="tag">New record</span>' : '')}${r ? who1('past', r.all, r.name, esc(r.title), r.when) : who1('past', '?', 'Next time', `This is your first ${KIND[m.kind][1]}.`, 'You’ll play against these points.')}</div>
+  ${sumsHtml(m, r)}</div></div>
+  ${rows.length ? `<h3>Skill by skill, out of 5</h3>${skillsHtml(rows, r)}` : ''}
   <div class="bfoot">${[tally.length ? `Skill by skill, you ${andList(tally)}.` : '', up ? `Biggest gain: ${up.name.toLowerCase()}, up ${fmt1(up.d)}.` : '', down ? `Biggest drop: ${down.name.toLowerCase()}, down ${fmt1(-down.d)}. <a href="#lesson-${esc(down.lesson)}">Go over ${down.name.toLowerCase()}</a>` : ''].filter(Boolean).join(' ').replace(/^.+$/, '<p>$&</p>')}
   <span class="row"><a class="btn small" href="#score-${esc(m.id)}">Scorecard</a>${m.s.transcript?.length ? `<a class="btn small ghost" href="#recap-${esc(m.id)}">Recap</a>` : ''}</span></div></section>`;
 }
@@ -336,23 +360,22 @@ function recordHtml(list, kind) {
 /* ------------------------------------------------------------------ match by match, and every number */
 const CHART = 24, rowsNow = () => matchMedia('(max-width:640px)').matches ? 5 : 12;
 function chartHtml(list, cur) {
-  const some = list.slice(-CHART), last = list[list.length - 1], steps = Math.max(2, Math.ceil((Math.max(...some.map(m => m.all), last.all) + 8) / 50)), max = steps * 50, y = v => Math.round(v / max * 1e4) / 100;
+  const some = list.slice(-CHART), last = list[list.length - 1], steps = Math.max(2, Math.ceil((Math.max(...some.map(m => m.all), last.all) + 12) / 50));
   const col = m => {
-    const beat = m.prev?.all, who = `${Up(KIND[m.kind][1])}, ${midDay(m.s.date)}`, segs = PARTS.filter(k => m.p[k]); let at = 0;
-    const bars = segs.map((k, i) => { const from = at; at += m.p[k]; return `<i class="${k}${i === segs.length - 1 ? ' top' : ''}" style="bottom:${y(from)}%;height:${y(m.p[k])}%"></i>`; }).join('');
+    const beat = m.prev?.all, who = `${Up(KIND[m.kind][1])}, ${midDay(m.s.date)}`;
     const sum = PARTS.filter(k => m.p[k]).map(k => `${m.p[k]} for ${{ ans: isDrill(m) ? 'right answers' : 'answers', hard: 'difficulty', fast: 'speed' }[k]}`).join(', ');
-    return `<li><button type="button" data-act="vs-match" data-id="${esc(m.id)}" aria-pressed="${m.id === cur.id}" aria-label="Session ${m.no}. ${esc(who)}: ${plural(m.all, 'point')}, ${sum}${beat == null ? '. Your first one' : `. ${beat} to beat. ${RES[m.res]}`}" data-tip="${esc(who)}|${sum}${beat == null ? '' : `. ${beat} to beat`}"><span class="t">${bars}${beat == null ? '' : `<u style="bottom:${y(beat)}%"></u>`}<b style="bottom:${y(Math.max(m.all, beat ?? 0))}%">${m.all}</b></span><span class="res ${m.res}">${RES[m.res]}</span><span class="no">${m.no}</span></button></li>`;
+    return `<li><button type="button" data-act="vs-match" data-id="${esc(m.id)}" aria-pressed="${m.id === cur.id}" aria-label="Session ${m.no}. ${esc(who)}: ${plural(m.all, 'point')}, ${sum}${beat == null ? '. Your first one' : `. ${beat} to beat. ${RES[m.res]}`}" data-tip="${esc(who)}|${sum}${beat == null ? '' : `. ${beat} to beat`}"><span class="t">${M.bar(partsOf(m.p))}${beat == null ? '' : `<u style="--at:${beat}"></u>`}<b style="--at:${Math.max(m.all, beat ?? 0)}">${m.all}</b></span><span class="res">${RES[m.res]}</span><span class="no">${m.no}</span></button></li>`;
   };
   const key = [['ans', 'Answers'], list.some(m => m.p.hard) && ['hard', 'Difficulty'], list.some(m => m.p.fast) && ['fast', 'Speed'], list.some(m => m.prev) && ['beat', 'Points to beat']].filter(Boolean);
-  return `<h2>Match by match</h2><p class="cap">Each bar is a session and the points it earned. The line across it is what you had to beat: your last one of the same kind. Choose a bar to see that match above.</p>
-  <ul class="mkey">${key.map(([k, w]) => `<li><i class="${k}"></i>${w}</li>`).join('')}</ul>
-  <div class="scroll" id="mcols" tabindex="0" role="region" aria-label="Your sessions as bars"><ol class="mcols" style="--n:${steps}"><li class="ax" aria-hidden="true"><span class="t">${Array.from({ length: steps + 1 }, (_, i) => `<s style="bottom:calc(${100 * i / steps}% - 9px)">${i * 50}</s>`).join('')}</span></li>${some.map(col).join('')}<li class="slot"><span class="sr">Your next ${KIND[last.kind][1]} has ${plural(last.all, 'point')} to beat.</span><span class="t" aria-hidden="true"><em></em><u style="bottom:${y(last.all)}%"></u><b style="bottom:${y(last.all)}%">${last.all}</b></span><span class="res" aria-hidden="true">Next</span></li></ol></div>
-  ${list.length > some.length ? `<p class="cap">These are your last ${CHART} of ${list.length} sessions. All of them are in the table.</p>` : ''}`;
+  return `<div class="mchart"><div class="headrow"><h3>Match by match</h3><ul class="mkey">${key.map(([k, w]) => `<li><i class="k-${k}"></i>${w}</li>`).join('')}</ul></div>
+  <div class="scroll" id="mcols" tabindex="0" role="region" aria-label="Your sessions as towers"><ol class="mcols" style="--n:${steps}"><li class="ax" aria-hidden="true"><span class="t">${Array.from({ length: steps }, (_, i) => `<s style="--at:${(i + 1) * 50}">${(i + 1) * 50}</s>`).join('')}</span></li>${some.map(col).join('')}<li class="slot"><span class="sr">Your next ${KIND[last.kind][1]} has ${plural(last.all, 'point')} to beat.</span><span class="t" aria-hidden="true">${M.bar(partsOf(last.p), 1)}<u style="--at:${last.all}"></u><b style="--at:${last.all}">${last.all}</b></span><span class="res" aria-hidden="true">Next</span></li></ol></div>
+  <p class="cap">Every tower is built from the points of a session, five to a row. The line across it is what you had to beat: your last one of the same kind. Choose a tower to see that match${list.length > some.length ? `. These are your last ${CHART} of ${list.length} sessions, and all of them are in the table below` : ''}.</p></div>`;
 }
+const shade = v => v >= 4.5 ? 's4' : v >= 3.5 ? 's3' : v >= 2.5 ? 's2' : 's1';   // the better, the darker
 function cellHtml(m, k) {
   const a = m.s.scores?.[k.id], b = m.prev?.s.scores?.[k.id]; if (typeof a !== 'number') return `<td class="num hc" data-l="${esc(k.name)}"><span aria-hidden="true">–</span><span class="sr">not scored</span></td>`;
   const d = typeof b === 'number' ? r1(r1(a) - r1(b)) : 0;
-  return `<td class="num hc" data-l="${esc(k.name)}" style="--v:${r1(a)}">${fmt1(a)}${d ? `<small class="${d > 0 ? 'won' : 'lost'}"><span class="sr">${d > 0 ? 'up' : 'down'} </span><span aria-hidden="true">${d > 0 ? '▲' : '▼'}</span>${fmt1(Math.abs(d))}</small>` : ''}</td>`;
+  return `<td class="num hc ${shade(r1(a))}" data-l="${esc(k.name)}">${fmt1(a)}${d ? `<small><span class="sr">${d > 0 ? 'up' : 'down'} </span><span aria-hidden="true">${d > 0 ? '+' : '−'}</span>${fmt1(Math.abs(d))}</small>` : ''}</td>`;
 }
 // A table keeps its meaning for screen readers when the phone layout turns its rows into cards.
 const roles = h => h.replace(/<(table|thead|tbody|tr|td|th scope="row"|th)(?=[ >])/g, t => `${t} role="${{ table: 'table', thead: 'rowgroup', tbody: 'rowgroup', tr: 'row', td: 'cell', th: 'columnheader', 'th scope="row"': 'rowheader' }[t.slice(1)]}"`);
@@ -360,14 +383,14 @@ function tableHtml(all, kind, cur) {
   const at = new Map(all.map(m => [m.id, m])), list = [...Store.sessions].filter(s => kind === 'all' || kindOf(s) === kind).sort((a, b) => b.startedAt - a.startedAt), some = S.vs.all ? list : list.slice(0, rowsNow());
   const row = s => {
     const m = at.get(s.id), k = kindOf(s), took = !s.durationSec ? '' : k === 'live' || k === 'play' ? `${used(s)} of ${minutesOf(s)} min` : durLabel(s.durationSec);
-    const meta = [s.caseTitle.toLowerCase().startsWith(KIND[k][1]) ? '' : KIND[k][1], s.difficulty, dayLabel(s.date), took, s.hints ? plural(s.hints, 'hint') : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(' · ');
-    const name = `<th scope="row"><a href="#score-${esc(s.id)}">${esc(s.caseTitle)}</a><small>${esc(Up(meta))}</small></th>`, recap = `<td class="rc">${s.transcript?.length ? `<a class="btn small ghost" href="#recap-${esc(s.id)}" aria-label="Recap: ${esc(s.caseTitle)}">Recap</a>` : ''}</td>`;
+    const meta = [s.caseTitle.toLowerCase().startsWith(KIND[k][1]) ? '' : KIND[k][1], s.difficulty, dayLabel(s.date), took, s.hints ? plural(s.hints, 'hint') : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join('\u00a0· ');
+    const name = `<th scope="row"><a href="#score-${esc(s.id)}">${esc(s.caseTitle)}</a><small>${esc(Up(meta))}</small></th>`, recap = `<td class="rc">${s.transcript?.length ? `<a href="#recap-${esc(s.id)}" aria-label="Recap: ${esc(s.caseTitle)}">Recap</a>` : ''}</td>`;
     if (!m) return `<tr><td class="num no"></td>${name}<td colspan="${SKILLS.length + 3}" class="muted wd">Not scored yet. Open it to get your scorecard.</td>${recap}</tr>`;
     return `<tr${m.id === cur?.id ? ' class="on"' : ''}><td class="num no">${m.no}</td>${name}<td class="num sc">${m.all}</td><td class="rs">${m.prev ? `<button class="res ${m.res}" type="button" data-act="vs-match" data-id="${esc(m.id)}" aria-label="${RES[m.res]} ${m.by}. See this match">${RES[m.res]}${m.by ? `<small>${m.by}</small>` : ''}</button>` : '<span class="res first">First</span>'}</td>${isDrill(m) ? `<td colspan="${SKILLS.length + 1}" class="muted wd">${s.drill ? `${s.drill.correct} of ${s.drill.total} right` : ''}${m.kind === 'sprint' ? ` in ${clock(s.durationSec || 0)}` : ''}</td>` : `<td class="num s10" data-l="Score">${ten(m.score)}</td>${SKILLS.map(k => cellHtml(m, k)).join('')}`}${recap}</tr>`;
   };
-  return `<h2 style="margin-top:40px">Session by session</h2><p class="cap">The score is out of 10 and the skills are out of 5. The arrows compare them with your last session of the same kind.</p>
-  <div class="scroll" tabindex="0" role="region" aria-label="Every session with its points and scores">${roles(`<table class="log vst"><thead><tr><th class="no"><span class="sr">Number</span></th><th>Session</th><th>Points</th><th>Result</th><th>Score</th>${SKILLS.map(k => `<th>${esc(k.name)}</th>`).join('')}<th><span class="sr">Recap</span></th></tr></thead><tbody>${some.map(row).join('')}</tbody></table>`)}</div>
-  ${list.length > some.length ? `<button class="btn ghost" type="button" data-act="vs-all" style="margin-top:14px">Show all ${list.length} sessions</button>` : ''}`;
+  return `<h2>Session by session</h2><p class="cap">The score is out of 10 and the skills are out of 5. The small numbers compare them with your last session of the same kind.</p>
+  <div class="ed-panel tight"><div class="scroll" tabindex="0" role="region" aria-label="Every session with its points and scores">${roles(`<table class="log vst"><thead><tr><th class="no"><span class="sr">Number</span></th><th>Session</th><th>Points</th><th>Result</th><th>Score</th>${SKILLS.map(k => `<th>${esc(k.name)}</th>`).join('')}<th><span class="sr">Recap</span></th></tr></thead><tbody>${some.map(row).join('')}</tbody></table>`)}</div></div>
+  ${list.length > some.length ? `<button class="btn ghost" type="button" data-act="vs-all">Show all ${list.length} sessions</button>` : ''}`;
 }
 
 /* ------------------------------------------------------------------ badges */
@@ -395,41 +418,49 @@ function badges(all) {
     one('days', 'Five days', 'Practise five days in a row.', all.find(m => m.s.date === five), inRow / 5, inRow > 1 ? beat(Math.min(inRow, 5), 5) : '', five)
   ];
 }
-const badgeSign = x => `<i class="sign${x.date ? ' has' : ''}" style="--at:${Math.round(x.at * 100) / 100}" aria-hidden="true">${B.icon(x.icon)}</i>`;
+// A badge is a picture. One that’s still open is an outline, and it fills up from below as you get closer.
 function badgesHtml(all) {
   const list = badges(all), got = list.filter(x => x.date).length;
-  return `<h2 style="margin-top:44px">Your badges</h2><p class="cap">${got === list.length ? 'You have all of them.' : `You have ${got} of ${list.length}. The ring around an open one shows how close you are.`}</p>
-  <ul class="stamps">${list.map(x => `<li${x.date ? ' class="has"' : ''}>${badgeSign(x)}<span><b>${x.name}</b><small>${x.how}</small><small class="${x.date ? 'won' : ''}">${x.date ? `Yours since ${esc(midDay(x.date))}` : x.soon || ''}</small></span></li>`).join('')}</ul>`;
+  return `<div class="headrow"><h2>Your badges</h2><p class="cap">${got === list.length ? 'You have all of them.' : `You have ${got} of ${list.length}. An open one fills up as you get closer.`}</p></div>
+  <ul class="ed-show badges">${list.map(x => `<li><div class="ed-exhibit${x.date ? '' : ' open'}">${M.pic(x.icon, x.date ? 1 : x.at)}<span class="nm">${x.name}</span><span>${x.how}</span><b>${x.date ? `Yours since ${esc(midDay(x.date)).replace(/ /g, '\u00a0')}` : x.soon || ''}</b></div></li>`).join('')}</ul>`;
 }
-// What a session has won for good: a step up on the road, and badges.
+// What a session has won for good: a step up in the building, and badges.
 function gainHtml(all, m) {
   const up = isDrill(m) ? null : level(all).ups.find(u => u.m === m), got = badges(all).filter(x => x.m === m), next = up && RANKS[up.i + 1]; if (!up && !got.length) return '';
-  return `<div class="gain">${up ? `<p class="gup">${B.rank(up.i)}<span><b>You moved up to ${RANKS[up.i][0]}</b><small>${next ? `${next[0]} starts at an average of ${next[1]} points.` : 'That’s the top of the road.'}</small></span></p>` : ''}
-  ${got.length ? `<p class="gnew">${got.length > 1 ? 'New badges' : 'New badge'}</p><ul aria-label="Badges you earned">${got.map(x => `<li title="${esc(x.how)}">${badgeSign(x)}<span><b>${x.name}</b><small>New badge</small></span></li>`).join('')}</ul>` : ''}</div>`;
+  const one = (pic, name, what, tip = '') => `<li${tip ? ` title="${esc(tip)}"` : ''}>${M.pic(pic)}<span><b>${name}</b><small>${what}</small></span></li>`;
+  return `<ul class="gain" aria-label="What you’ve won for good">${up ? one(LOOK[up.i], `You’re ${aRank(up.i)} now`, next ? `${next[0]} starts at an average of ${next[1]} points.` : 'That’s the top floor.') : ''}${got.map(x => one(x.icon, x.name, 'New badge', x.how)).join('')}</ul>`;
 }
 
 /* ------------------------------------------------------------------ the page */
 // The top of the Progress page: everything up to your strong and weak spots.
 function page() {
   const all = matches(), kinds = Object.keys(KIND).filter(k => Store.sessions.some(s => kindOf(s) === k)); if (S.vs.kind !== 'all' && !kinds.includes(S.vs.kind)) S.vs.kind = 'all';
-  const kind = S.vs.kind, list = kind === 'all' ? all : all.filter(m => m.kind === kind), cur = list.find(m => m.id === S.vs.id) || list[list.length - 1];
-  const seg = (label, act, now, opts) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([k, t]) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${k === now}">${t}</button>`).join('')}</div>`;
-  const pick = kinds.length > 1 ? seg('Which sessions', 'vs-kind', kind, [['all', 'All'], ...kinds.map(k => [k, KIND[k][0]])]) : '';
-  const top = `<h1>You versus you</h1><p class="lead">Every session earns points and plays against your last one of the same kind. Good answers count most. A harder case and a quicker finish add to them.</p>${api.Account.nudge()}${rulesHtml(kinds)}`;
-  if (!cur) return `${top}${wayHtml(all)}<div class="vsctl">${pick}</div><div class="empty"><p>None of these has a score yet. Open one to get its scorecard, and the first match can start.</p></div>${tableHtml(all, kind)}`;
+  const kind = S.vs.kind, list = kind === 'all' ? all : all.filter(m => m.kind === kind), cur = list.find(m => m.id === S.vs.id) || list[list.length - 1], last = list[list.length - 1];
+  const top = stage(all, {
+    head: () => '<h1>You versus you</h1>', foot: api.Account.nudge(), floor: roadHtml,
+    text: (l, r) => !all.length ? `Every session earns points and plays against your last one of the same kind. ${stepText(l)}` : `You’re ${aRank(l.i)}. ${formText(l)} ${l.n && l.v < RANKS[l.i][1] ? 'That’s below your best form, but nobody takes your floor away. ' : ''}${stepText(l, r && r.all + 1)}`
+  });
+  const pick = `<div class="wrap pick">${kinds.length > 1 ? segHtml('Which sessions', 'vs-kind', kind, [['all', 'All'], ...kinds.map(k => [k, KIND[k][0]])]) : ''}${rulesHtml(kinds)}</div>`;
+  if (!cur) return `${top}${pick}<section class="wrap pgs"><h2>${Store.sessions.length ? 'No points yet' : 'No matches yet'}</h2><p>${Store.sessions.length ? 'None of these has a score yet. Open one to get its scorecard, and the first match can start.' : 'Play a case, do a live interview or finish a maths sprint. From the second one on, you play against your last.'}</p>${Store.sessions.length ? tableHtml(all, kind) : '<div class="row"><a class="btn" href="#practice">Choose a case</a><a class="btn" href="#maths">Do a maths sprint</a></div>'}</section><section class="ed-floor"><div class="wrap">${badgesHtml(all)}</div></section>`;
   if (cur.i < 2) S.vs.who = 'last';   // with one earlier session, last time, best and average are the same
-  return `${top}${wayHtml(all)}<div class="vsctl">${pick}</div>${standHtml(all, kind)}
-  <div class="headrow vsh"><h2>${cur === list[list.length - 1] ? 'Your latest match' : `Match ${cur.no}`}</h2>${cur.i > 1 ? `<div class="ag"><span>Play against</span>${seg('Play against', 'vs-who', S.vs.who, [['last', 'Last time'], ['best', 'My best'], ['avg', 'My average']])}</div>` : ''}</div>
-  ${duelHtml(cur, S.vs.who)}${nextHtml(list[list.length - 1], /#lesson-/.test(advice(trend(all.filter(m => m.kind === list[list.length - 1].kind)))))}${chartHtml(list, cur)}<h2 style="margin-top:44px">Your record</h2>${recordHtml(list, kind)}${tableHtml(all, kind, cur)}${badgesHtml(all)}`;
+  return `${top}${pick}
+  <section class="wrap pgs"><div class="headrow"><h2>${cur === last ? 'Your latest match' : `Match ${cur.no}`}</h2>${cur.i > 1 ? segHtml('Play against', 'vs-who', S.vs.who, [['last', 'Last time'], ['best', 'My best'], ['avg', 'My average']]) : ''}</div>
+  ${duelHtml(cur, S.vs.who)}${nextHtml(last, /#lesson-/.test(advice(trend(all.filter(m => m.kind === last.kind)))))}</section>
+  <section class="wrap pgs" aria-labelledby="st-h">${standHtml(all, kind)}${chartHtml(list, cur)}</section>
+  <section class="ed-floor"><div class="wrap">${badgesHtml(all)}</div></section>
+  <section class="wrap pgs"><h2>Your record</h2>${recordHtml(list, kind)}${tableHtml(all, kind, cur)}</section>`;
 }
-function drawn() { const c = $('#mcols'); if (c) c.scrollLeft = c.scrollWidth; }
+function drawn() {
+  const c = $('#mcols'), now = $('#prog .road [aria-current]'); if (c) c.scrollLeft = c.scrollWidth;
+  if (now) now.parentNode.scrollLeft = now.offsetLeft - now.parentNode.offsetLeft - 16;
+}
 // For the scorecard and the end of an interview: what you earned, whether you beat yourself, a step up and new badges.
 function line(id) {
   const all = matches(), m = all.find(x => x.id === id); if (!m) return '';
-  const what = KIND[m.kind][1];
-  const sum = `<b class="earn">${plural(m.all, 'point')}</b>${m.p.hard || m.p.fast ? `: ${receipt(m)}` : ''}.`;
-  if (!m.prev) return `<p class="vs1">${sum} This is your first ${what}, so that’s the number to beat next time.</p>${gainHtml(all, m)}`;
-  return `<p class="vs1">${sum} <b class="${m.res}">${{ won: 'You beat yourself', lost: 'Your last one was better', draw: 'A draw with yourself' }[m.res]}:</b> your last ${what} earned ${m.prev.all}.${m.top ? ' That’s a new record.' : m.res === 'won' ? ` Your best is still ${Math.max(...m.line.slice(0, m.i).map(x => x.all))}.` : ''} <button class="link" type="button" data-act="vs-match" data-id="${esc(m.id)}">See the match</button></p>${gainHtml(all, m)}`;
+  const what = KIND[m.kind][1], head = m.prev ? { won: 'You beat yourself', lost: 'Your last one was better', draw: 'A draw with yourself' }[m.res] + (m.by ? ' ' + m.by : '') : `Your first ${what}`;
+  const text = !m.prev ? 'That’s the number to beat next time.' : `Your last ${what} earned ${m.prev.all}.${m.top ? ' That’s a new record.' : m.res === 'won' ? ` Your best is still ${Math.max(...m.line.slice(0, m.i).map(x => x.all))}.` : ''}`;
+  return `<div class="ed night vs1"><span class="tw">${M.bar(partsOf(m.p))}${m.prev ? M.bar(partsOf(m.prev.p), 1) : ''}</span><p class="pt"><ck-count data-key="line${esc(m.id)}">${m.all}</ck-count><small>${m.all === 1 ? 'point' : 'points'}</small></p>
+  <div><p class="vd">${head}</p><p>${m.p.hard || m.p.fast ? `${receipt(m)}. ` : ''}${text} <button class="link" type="button" data-act="vs-match" data-id="${esc(m.id)}">See the match</button></p></div>${gainHtml(all, m)}</div>`;
 }
 const plain = h => h.replace(/<[^>]+>/g, '');
 // One sentence for the home page and the account page, and the whole picture as text for the doubt chat.
@@ -437,10 +468,10 @@ function short(where) {
   const all = matches(); if (!all.length) return '';
   const t = trend(all.filter(m => m.kind === mainKind(all))), l = level(all); return `${t.v === 'early' ? `${plural(all.length, 'session')} done` : trendHead(t)}.${l.n && where !== 'home' ? ` You’re ${aRank(l.i)}.` : ''}`;
 }
-// The box on the Practice page: who you are and what there is to beat.
+// On the Practice page: who you are and what there is to beat.
 function tobeat() {
   const all = matches(), l = level(all), r = rival(all); if (!r) return '';
-  return `<p class="tobeat">${B.rank(l.i)}<span><b>${plural(r.all, 'point')} to beat.</b> You’re ${aRank(l.i)}${l.next ? `, and ${l.next.name} comes next` : ''}.</span></p>`;
+  return `<p class="tobeat">${M.pic(LOOK[l.i])}<span><b>${plural(r.all, 'point')} to beat.</b> You’re ${aRank(l.i)}${l.next ? `, and ${l.next.name} comes next` : ''}.</span></p>`;
 }
 // The same for the chat: what wins the next match, and what takes you a step up.
 function told(p) {
@@ -452,5 +483,5 @@ function summary() {
   const l = level(all), ts = Object.keys(KIND).filter(k => all.some(m => m.kind === k)).map(k => trend(all.filter(m => m.kind === k)));
   return `POINTS: the score out of 10 times 10, plus a quarter for a moderate case or half for a challenging one, plus a point for every minute to spare (${MOST} at most, and only from a score of ${GOOD}).\n${ts.map(t => `${KIND[t.kind][0]}: ${trendHead(t)}. ${trendText(t)}${whyList(t).length ? ` Why: ${whyList(t).map(w => `${w.word.toLowerCase()} ${w.d > 0 ? '+' : '−'}${Math.abs(w.d)}`).join(', ')}.` : ''} ${plain(advice(t))}`).join('\n')}${l.n ? `\nPosition: ${l.name}, ${l.v} points a case over the last ${l.n}. ${plain(stepText(l))} The positions: ${RANKS.map(([n, v]) => `${n} from ${v}`).join(', ')}. Nobody steps down.` : ''}\nBadges: ${badges(all).filter(x => x.date).map(x => x.name).join(', ') || 'none yet'}. Open: ${badges(all).filter(x => !x.date).map(x => `${x.name} (${x.how}${x.soon ? ' ' + x.soon : ''})`).join('; ') || 'none'}`;
 }
-return { page, drawn, line, matches, rivalOf, rounds, badges, pointsOf, minutesOf, trend, level, needed, short, summary, RANKS, rival, suggest, goalOf, goalFor, goalLine, poster, told, climb, road: () => wayHtml(matches()), tobeat };
+return { page, drawn, line, matches, rivalOf, rounds, badges, pointsOf, minutesOf, trend, level, needed, short, summary, RANKS, rival, suggest, goalOf, goalFor, goalLine, poster, told, climb, tobeat };
 };

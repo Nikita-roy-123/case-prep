@@ -563,10 +563,10 @@ function showView(v, id) {
   // A finished interview stays on its page until you set up another one or go back to Practice.
   if (v === 'hub' && S.run?.status === 'ended') S.run = null;
   const last = S.view === 'play' || S.view === 'mock' ? S.lastCase : '';
-  S.view = v;
+  S.view = v; document.body.dataset.room = v === 'progress' || (v === 'drill' && id === 'maths') ? 'machine' : '';   // the pages of the games machine (machine.css)
   for (const x of VIEWS) $('#v-' + x).classList.toggle('hide', x !== v);
   for (const a of $$('.tabs a, #me-link')) { if (a.dataset.v === (TAB[v] || v)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  document.body.classList.toggle('running', v === 'play'); setHH();
+  document.body.classList.toggle('running', v === 'play'); setHH(); $('meta[name=theme-color]').content = getComputedStyle($('claude-header')).backgroundColor;
   let title = TITLES[v] || '';
   if (v === 'home') Views.home();
   if (v === 'overview') renderOverview();
@@ -1891,29 +1891,25 @@ function recommendation() {
 // The matches against yourself (versus.js) come first, then your strong and weak spots and your topics.
 function renderProgress() {
   const box = $('#prog'); if (!box) return;
-  if (!Store.loaded || Account.first()) { box.innerHTML = '<h1>You versus you</h1><p class="loading">Getting your progress…</p>'; return; }
-  const some = Store.sessions.length > 0;
-  const data = `<h2 style="margin-top:44px">Your data</h2><p style="max-width:44em">Moving to another copy of CaseKraft, or coming from the earlier case prep page? Copy your data there and paste it here.</p><div class="row"><button class="btn ghost" type="button" data-act="open-paste">Paste my data</button>${some ? '<button class="btn ghost" type="button" data-act="copy-data">Copy all my data</button>' : ''}</div>`;
-  if (!some) {
-    box.innerHTML = `<h1>You versus you</h1>${Account.nudge()}<div class="empty"><h2>No matches yet</h2><p>Play a case, do a live interview or finish a maths sprint. Each one earns points: for good answers above all, and for a harder case and a quicker finish. From the second one on, you play against your last.</p><div class="row"><a class="btn primary" href="#practice">Choose a case</a><a class="btn ghost" href="#maths">Do a maths sprint</a></div></div>${Versus.road()}${data}`;
-    return;
-  }
+  if (!Store.loaded || Account.first()) { box.innerHTML = '<div class="wrap pgs"><h1>You versus you</h1><p class="loading">Getting your progress…</p></div>'; return; }
+  const some = Store.sessions.length > 0, part = html => `<section class="wrap pgs">${html}</section>`;
+  const data = part(`<h2>Your data</h2><p>Moving to another copy of CaseKraft, or coming from the earlier case prep page? Copy your data there and paste it here.</p><div class="row"><button class="btn ghost" type="button" data-act="open-paste">Paste my data</button>${some ? '<button class="btn ghost" type="button" data-act="copy-data">Copy all my data</button>' : ''}</div>`);
+  if (!some) { box.innerHTML = Versus.page() + data; Versus.drawn(); return; }
   const key = Store.sessions.reduce((a, s) => s.date > a ? s.date : a, ''), day = key === dayKey() ? 'today' : key === dayKey(Date.now() - 864e5) ? 'yesterday' : 'that day', note = Store.notes[key];
   const ws = weightedSkills(Store.sessions), ts = topicStats(Store.sessions);
   const bySkill = SKILLS.filter(k => ws[k.id]).sort((a, b) => ws[b.id].v - ws[a.id].v), best = bySkill[0], worst = bySkill.length > 1 ? bySkill[bySkill.length - 1] : null;
   const tried = TOPICS.filter(t => t.id !== 'mixed' && ts[t.id].n).sort((a, b) => ts[b.id].avg - ts[a.id].avg), topT = tried[0], lowT = tried.length > 1 ? tried[tried.length - 1] : null;
   const card = (h, k, p, red) => `<div class="card${red ? ' red' : ''}"><h3>${h}</h3><div class="k">${k}</div><p>${p}</p></div>`;
   box.innerHTML = `${Versus.page()}
-  ${note || AI.state === 'ready' || Own.on ? `<h2 style="margin-top:44px">Coach’s note</h2>${note ? `<div class="coach"><b>For ${esc(dayLabel(key).replace(/^(Today|Yesterday)$/, x => x.toLowerCase()))}</b>\n${esc(note)}</div>` : ''}${AI.state === 'ready' ? `<button class="btn small ${note ? 'ghost' : 'dark'}" type="button" data-act="coach" data-day="${esc(key)}">${note ? 'Rewrite the coach’s note' : 'Write a coach’s note for ' + day}</button>` : Own.on ? `<div class="ownp"><p style="max-width:44em">Your own Claude can read your latest results, say what got better, and tell you what to work on next.</p>${Own.link('coach', 'Ask my Claude for a coach’s note', 'btn small dark', ` data-day="${esc(key)}"`)}<p class="muted" data-own-say role="status"></p></div>` : ''}` : ''}
-  <h2 style="margin-top:44px">Your strong and weak spots</h2><p class="cap">From your recent sessions. The latest count most.</p>
+  ${note || AI.state === 'ready' || Own.on ? part(`<h2>Coach’s note</h2>${note ? `<div class="coach"><b>For ${esc(dayLabel(key).replace(/^(Today|Yesterday)$/, x => x.toLowerCase()))}</b>\n${esc(note)}</div>` : ''}${AI.state === 'ready' ? `<button class="btn small ${note ? 'ghost' : 'dark'}" type="button" data-act="coach" data-day="${esc(key)}">${note ? 'Rewrite the coach’s note' : 'Write a coach’s note for ' + day}</button>` : Own.on ? `<div class="ownp"><p style="max-width:44em">Your own Claude can read your latest results, say what got better, and tell you what to work on next.</p>${Own.link('coach', 'Ask my Claude for a coach’s note', 'btn small dark', ` data-day="${esc(key)}"`)}<p class="muted" data-own-say role="status"></p></div>` : ''}`) : ''}
+  ${part(`<h2>Your strong and weak spots</h2><p class="cap">From your recent sessions. The latest count most.</p>
   <div class="cards">
     ${card('Strongest skill', best ? esc(best.name) : '–', best ? fmt1(ws[best.id].v) + ' out of 5' : 'Needs scored interviews')}
     ${card('Weakest skill', worst ? esc(worst.name) : '–', worst ? `${fmt1(ws[worst.id].v)} out of 5. <a href="#lesson-${esc(worst.lesson)}">Go over it</a>` : 'Needs scored interviews', 1)}
     ${card('Strongest topic', topT ? esc(topT.name) : '–', topT ? `${fmt1(ts[topT.id].avg)} out of 10` : 'Finish a few sessions first')}
     ${card('Weakest topic', lowT ? esc(lowT.name) : '–', lowT ? `${fmt1(ts[lowT.id].avg)} out of 10. <a href="#lesson-${esc(lowT.lesson)}">Go over it</a>` : 'Try a second topic to compare', 1)}
-  </div>
-  <h2 style="margin-top:36px">By topic</h2>
-  <div class="scroll" tabindex="0" role="region" aria-label="Scores by topic"><table class="log"><tr><th>Topic</th><th>Sessions</th><th>Recent average</th><th>Last practised</th><th><span class="sr">Action</span></th></tr>${TOPICS.filter(t => t.id !== 'mixed').map(t => `<tr><td>${esc(t.name)}</td><td class="num">${ts[t.id].n}</td><td class="num">${ts[t.id].n ? fmt1(ts[t.id].avg) : '–'}</td><td>${ts[t.id].last ? esc(dayLabel(ts[t.id].last)) : '<span class="muted">Not yet</span>'}</td><td><button class="btn small ghost" type="button" data-act="practise-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.name)}">Practise</button></td></tr>`).join('')}</table></div>
+  </div>`)}
+  ${part(`<h2>By topic</h2><div class="ed-panel tight"><div class="scroll" tabindex="0" role="region" aria-label="Scores by topic"><table class="log bytopic"><tr><th>Topic</th><th>Sessions</th><th>Recent average</th><th>Last practised</th><th><span class="sr">Action</span></th></tr>${TOPICS.filter(t => t.id !== 'mixed').map(t => `<tr><td>${esc(t.name)}</td><td class="num">${ts[t.id].n}</td><td class="num">${ts[t.id].n ? fmt1(ts[t.id].avg) : '–'}</td><td>${ts[t.id].last ? esc(dayLabel(ts[t.id].last)) : '<span class="muted">Not yet</span>'}</td><td><button class="btn small ghost" type="button" data-act="practise-topic" data-topic="${t.id}" aria-label="Practise ${esc(t.name)}">Practise</button></td></tr>`).join('')}</table></div></div>`)}
   ${data}`;
   Versus.drawn();
 }
@@ -2165,7 +2161,6 @@ const ACTS = {
   },
   // the poster of the next match
   'match-go'() { startRandom(); },
-  'match-level'(t) { S.practice.difficulty = t.dataset.k; rematch(t); },
   'match-who'(t) { S.practice.vs = t.dataset.k; rematch(t); },
   'match-case'() { const h = $('#case-h'); h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); },
   gen(t) { closeDlg(); startGenerated({ topic: t.dataset.topic, difficulty: t.dataset.diff || '' }); },
@@ -2239,6 +2234,7 @@ document.addEventListener('click', e => {
   const f = ACTS[t.dataset.act] || Views.acts[t.dataset.act] || Chat.acts[t.dataset.act] || Account.acts[t.dataset.act] || Own.acts[t.dataset.act] || Talk.acts[t.dataset.act] || Stats.acts[t.dataset.act];
   if (f) f(t, e);
 });
+$('#match').addEventListener('ck-turned', e => { S.practice.difficulty = e.detail.value; });   // the dial on the poster is the level
 $('#start-random').addEventListener('click', startRandom);
 $('#start-buddy').addEventListener('click', () => startGenerated({}, true));
 $('#mode-seg').addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if (!b || b.disabled) return; S.practice.mode = b.dataset.mode; steady(b, renderModeSeg); });

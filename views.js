@@ -15,7 +15,7 @@ const rupees = u => u.startsWith('₹'), afterNum = u => (rupees(u) ? u.slice(1)
 const withUnit = (n, u) => (rupees(u) ? '₹' : '') + n + (u === '%' ? '%' : afterNum(u) && ' ' + afterNum(u));
 const numField = (u, input) => `<span class="nf${rupees(u) ? ' rs' : ''}">${input}</span>${afterNum(u) ? `<span class="u">${esc(afterNum(u))}</span>` : ''}`;
 const toNum = v => { const t = String(v ?? '').replace(/[,\s₹%]/g, '').replace('−', '-'); return t === '' ? NaN : Number(t); };
-const slug = api.slugOf;
+const slug = api.slugOf, M = window.CK_MACHINE, FX = window.CK_FX;
 const done = k => LS.get('ck.done', {})[k];
 const LEVEL = { E: 'Easy', M: 'Moderate', C: 'Challenging' };
 const SECTOR = { T: 'Travel and transport', A: 'Autos', B: 'Banking and insurance', C: 'Consumer goods', R: 'Retail, food and e-commerce', H: 'Health', E: 'Energy', I: 'Industrials and materials', X: 'Tech and telecom', M: 'Media, sport and leisure', P: 'Public sector and education', O: 'Other' };
@@ -114,6 +114,9 @@ function todaySet() {
     ['#guess-' + g.id, 'Guesstimate', g.q, done('g-' + g.id) != null], ['#maths', 'Maths', 'Ten sums, no calculator', sprint]
   ];
 }
+const SET_PIC = { Structure: 'tree', Chart: 'bars', Guesstimate: 'rickshaw', Maths: 'sums' };
+const todayHtml = () => `<div class="headrow"><h2>Today’s set</h2><p>One of each, about 25 minutes. It changes every day.</p></div>
+  <ul class="ed-show set">${todaySet().map(([href, k, t, ok]) => `<li><a class="ed-exhibit${ok ? ' now' : ''}" href="${esc(href)}">${M.pic(SET_PIC[k])}<span class="nm">${k}</span><span>${esc(t)}</span><b>${ok ? 'Done' : 'Start'}</b></a></li>`).join('')}</ul>`;
 const HEAT_FIRMS = ['BCG', 'Bain', 'McKinsey', 'Kearney', 'Accenture', 'EY-Parthenon', 'Deloitte'];
 function heatHtml() {
   const max = Math.max(...HEAT_FIRMS.flatMap(f => CASE_TOPICS.map(t => CASES.filter(c => c[4] === f && c[1] === t).length)));
@@ -127,29 +130,25 @@ const shelf = () => `<div class="shelfbox"><ul class="shelf">${SCHOOLS.map(s => 
 function home() {
   if (!hero) hero = {};
   const next = nextTask(), started = next && (next.d > 0 || dayTasks(0).some(t => t.done));
-  const set = todaySet();
   $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div>
     <h1><span>Beat your past self.</span> <span>Then beat the case.</span></h1>
-    <p>Practise case interviews out loud, with a new case each time. You also get ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools. The progress tracker works like a game: every case is a match against your past self.</p>
-    <p class="aim">Wherever you are today, keep coming back and you’ll meet a better version of yourself.</p>
-    ${next && !started ? `<p class="pitch"><b>14 days, from your first lesson to full interviews</b> ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day.</p>` : ''}
-    <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start your 14-day learning plan today'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
-    ${started ? `<p style="font-size:16px;margin:14px 0 0">Next: ${esc(next.t.text)}</p>` : ''}${Store.sessions.length ? `<p style="font-size:16px;margin:${started ? 4 : 14}px 0 0">${esc(api.Versus.short('home'))} <a href="#progress">See your progress</a></p>` : ''}
+    <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
+    <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
+    ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
   </div><div class="sheetbox">${CLIP}<div class="sheet" id="hero-sheet">${heroHtml()}</div>${PEN}</div></div></div>
-  <div class="band climb"><div class="wrap">${api.Versus.climb()}</div></div>
-  <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
-  <div class="band blue"><div class="wrap"><div class="headrow"><div><h2>Today’s set</h2><p>One of each, about 25 minutes. It changes every day.</p></div></div>
-  <ul class="today">${set.map(([href, k, t, ok]) => `<li><a href="${esc(href)}"><span>${k}</span><b>${esc(t)}</b><span class="tk">${ok ? 'Done ✓' : 'Start'}</span></a></li>`).join('')}</ul></div></div>
+  <section class="ed night edge" aria-label="Your progress and today’s set">${api.Versus.climb(todayHtml())}</section>
+  <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>From your first lesson to full interviews: ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Which firm asks what</h2><p>${CASES.length} cases from 12 Indian casebooks, sorted by type. In ${CASES.filter(c => c[4]).length} of them the student named the firm. Choose a number to see those cases and the pages they’re on.</p></div><a class="btn ghost" href="#find-a-case">Open the case finder</a></div>${heatHtml()}</div></div>
   <div class="band grey"><div class="wrap"><div class="headrow"><div><h2>Casebooks from ${SCHOOLS.length} schools</h2><p>Choose a spine to see its editions and where to open them.</p></div><a class="btn ghost" href="#casebooks">See the list</a></div>${shelf()}</div></div>`;
   plan($('#v-home .planbox'));
+  if (!split) FX.split($('#v-home h1')).then(done => { split ||= done; });
 }
+let split = false;   // the headline comes in letter by letter, once in a visit
 
 /* ------------------------------------------------------------------ practice */
 const H = { topic: '', level: '', hide: false };
 // The address names the type you’re looking at, so that a reload or a saved link brings you back to it.
 const nameTab = () => { try { api.swapHash('#practice' + (H.topic ? '-' + H.topic : '')); } catch { /* only the address stays as it was */ } };
-const MINI = '<svg width="92" height="44" viewBox="0 0 92 44" aria-hidden="true"><path d="M3 2v39h87" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 40V25M31 40V18M48 40V12M65 40V21M82 40V31" stroke="currentColor" stroke-width="8"/></svg>';
 function hub(topic, back) {
   if (topic) { if (topic !== H.topic || !back) H.level = ''; H.topic = topic; }
   const saved = LS.get('cpd.run', null), live = S.run?.status === 'live';
@@ -157,15 +156,15 @@ function hub(topic, back) {
   const best = Store.sessions.filter(s => s.caseId === 'maths').sort((a, b) => b.overall - a.overall)[0];
   const own = AI.state === 'off';
   $('#hub').innerHTML = `<h1>Practice</h1>
-  <div class="hub"><div class="live"><h2>Live interview</h2>
+  <div class="hub"><div class="live ed"><h2>Live interview</h2>
     <p>The interviewer speaks and you answer out loud, or you both type. ${own ? 'Every case is new' : 'Claude writes a new case each time'}, of a kind that comes up in the casebooks of ${BOOK_SCHOOLS.size} top schools. It answers only what you ask, checks your sums, and gives you a scorecard and a recap at the end.</p>
-    <div class="chatpic" aria-hidden="true"><span class="i">Profit fell 25% this year, but the number of members didn’t. Where would you start?</span><span class="c">Is it all 40 gyms, or only some of them?</span><span class="i">Good question. It’s the 12 newest ones.</span></div>${api.Versus.tobeat()}
-    <div class="row">${live ? '<a class="btn primary" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn primary" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn" href="#interview">Set up a new one</a>` : `<a class="btn primary" href="#interview">${api.Versus.rival() ? 'Play the next match' : 'Set up an interview'}</a>`}${Own.on ? '<a class="btn" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
+    <div class="chatpic" aria-hidden="true">${[['guide', 'Profit fell 25% this year, but the number of members didn’t. Where would you start?'], ['face', 'Is it all 40 gyms, or only some of them?'], ['guide', 'Good question. It’s the 12 newest ones.']].map(([who, line]) => `<p class="${who}">${M.pic(who)}<span>${line}</span></p>`).join('')}</div>${api.Versus.tobeat()}
+    <div class="row">${live ? '<a class="btn" href="#interview">Go back to your interview</a>' : saved?.run?.status === 'live' && Date.now() - saved.at < 12 * 36e5 ? `<button class="btn" type="button" data-act="resume">Go on with “${esc(saved.run.title)}”</button><a class="btn ghost" href="#interview">Set up a new one</a>` : `<a class="btn" href="#interview">${api.Versus.rival() ? 'Play the next match' : 'Set up an interview'}</a>`}${Own.on ? '<a class="btn ghost" href="#own-claude">Use my own Claude</a>' : ''}</div></div>
   <div class="tiles">
-    <a class="tile" href="#maths"><b>Maths sprint</b><span>${best ? `Ten questions. Your best is ${best.drill?.correct ?? '–'} right.` : 'Ten questions, no calculator.'}</span><div class="pic">15% of ₹2,400 crore = ?</div></a>
-    <a class="tile" href="#guesstimates"><b>Guesstimates</b><span>${nG ? `${nG} of ${GUESS.length} done.` : 'Work it out, then compare with ours.'}</span><div class="pic">How many balls fit in an auto-rickshaw?</div></a>
-    <a class="tile" href="#structures"><b>Structures</b><span>${nS ? `${nS} of ${STRUCT.length} done.` : 'Three issue trees. Pick the best.'}</span><div class="pic">Profit → revenue, costs … or?</div></a>
-    <a class="tile" href="#exhibits"><b>Charts</b><span>${nX ? `${nX} of ${EXHIBITS.length} done.` : 'Say what matters in one line.'}</span><div class="pic">${MINI}</div></a>
+    <a class="tile" href="#maths">${M.pic('sums')}<b>Maths sprint</b><span>${best ? `Ten questions. Your best is ${best.drill?.correct ?? '–'} right.` : 'Ten questions, no calculator.'}</span><div class="pic">15% of ₹2,400 crore = ?</div></a>
+    <a class="tile" href="#guesstimates">${M.pic('rickshaw')}<b>Guesstimates</b><span>${nG ? `${nG} of ${GUESS.length} done.` : 'Work it out, then compare with ours.'}</span><div class="pic">How many balls fit in an auto-rickshaw?</div></a>
+    <a class="tile" href="#structures">${M.pic('tree')}<b>Structures</b><span>${nS ? `${nS} of ${STRUCT.length} done.` : 'Three issue trees. Pick the best.'}</span><div class="pic">Profit → revenue, costs … or?</div></a>
+    <a class="tile" href="#exhibits">${M.pic('bars')}<b>Charts</b><span>${nX ? `${nX} of ${EXHIBITS.length} done.` : 'Say what matters in one line.'}</span><div class="pic">Sales fell in March. So what?</div></a>
   </div></div>
   <div class="headrow" style="margin-bottom:14px"><div><h2 id="cases-h" tabindex="-1">Cases to play</h2><p style="max-width:44em">${casesOf(CASE_TOPICS[0]).length} of each type, from easy to challenging. You’re the candidate: answer each question out loud or by typing, hear or read a strong answer, and rate yourself. Every case ends with a scorecard and a recap.</p></div><label class="f">Level<select id="hub-level"><option value="">Any</option>${Object.values(LEVEL).map(l => `<option${H.level === l ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
   <div class="filters"><div class="chips scroll" id="hub-types" role="group" aria-label="Type of case">${[['', 'All types'], ...CASE_TOPICS.map(t => [t, TOPIC[t].name])].map(([k, n]) => `<button type="button" data-act="hub-topic" data-k="${k}" aria-pressed="${H.topic === k}">${esc(n)}</button>`).join('')}</div></div>
@@ -465,7 +464,7 @@ let D = null;   // the drill on the screen: { page, item, … }
 function drill(h) {
   const i = h.indexOf('-'), kind = i > 0 ? h.slice(0, i) : '', id = i > 0 ? h.slice(i + 1) : '';
   if (D?.t) clearInterval(D.t);
-  if (h === 'maths') { D = { page: 'maths' }; drawMaths(); return 'Maths sprint'; }
+  $('#drill').className = h === 'maths' ? 'ed' : 'page'; if (h === 'maths') { D = { page: 'maths' }; drawMaths(); return 'Maths sprint'; }
   if (kind === 'structure') { D = { page: 'structure', item: STRUCT.find(s => s.id === id), pick: null }; drawStructure(); return D.item.title; }
   if (kind === 'exhibit') { D = { page: 'exhibit', item: EXHIBITS.find(s => s.id === id), pick: null }; drawExhibit(); return D.item.title; }
   if (kind === 'guess') { D = { page: 'guess', item: GUESS.find(s => s.id === id), step: 0, vals: [] }; drawGuess(); return D.item.q; }
@@ -636,25 +635,34 @@ const SUMS = [
 function startMaths() {
   const kinds = [...SUMS].sort(() => Math.random() - .5).slice(0, 10);
   clearInterval(D.t);
-  D = { page: 'maths', qs: kinds.map(([k, f]) => ({ k, ...f() })), ans: [], at: Date.now(), t: setInterval(() => { const c = $('#m-clock'); if (c && !D.rec) c.textContent = mmss((Date.now() - D.at) / 1000); }, 1000) };
+  D = { page: 'maths', qs: kinds.map(([k, f]) => ({ k, ...f() })), ans: [], at: Date.now(), t: setInterval(() => { const c = $('#m-clock'); if (c && !D.rec) c.textContent = m0((Date.now() - D.at) / 1000); }, 1000) };
   drawMaths('#m-n');
 }
+// The sprint is a match, so it's played on the machine: every right answer is a step up, next to the you of last time. The console stays while
+// the questions change below it.
+function lastSprint() { return Store.sessions.filter(s => s.caseId === 'maths' && s.id !== D?.rec && s.overall != null).sort((a, b) => b.startedAt - a.startedAt)[0]; }
+function ghostOf(s) { const ok = (s?.transcript || []).filter(m => m.r === 'c').map(m => m.ok ? 1 : 0); return ok.length === 10 && s.durationSec ? { ok, sec: s.durationSec } : null; }
+const m0 = s => mmss(s).replace(/^0(?=\d:)/, '');
 function drawMaths(focus) {
-  const el = $('#drill'), head = crumb('#practice', 'Practice') + '<h1>Maths sprint</h1>';
+  const el = $('#drill'), last = lastSprint(), ghost = ghostOf(last), run = !!D.qs && !D.rec, sec = D.rec ? D.sec : D.qs ? (Date.now() - D.at) / 1000 : 0, right = D.ans?.filter(x => x.ok).length || 0;
+  if (!$('.race', el) || !D.ans?.length) el.innerHTML = `<div class="wrap sprint">${crumb('#practice', 'Practice')}<h1>Maths sprint</h1>${M.open('stairs', { ghost })}<div class="ed-console race">${M.screen()}<div class="ed-side"><p class="ed-name" id="m-step"></p><span class="clock" id="m-clock" role="timer" aria-label="Time so far"></span><p class="ed-text" id="m-say"></p></div></div>${M.close}<div id="m-box"></div></div>`;
+  $('.sprint', el).classList.toggle('on', run); $('#m-clock').textContent = m0(sec);
+  const i = run ? D.ans.length - (D.show ? 1 : 0) : 0, before = last && `${last.drill?.correct ?? last.overall} right in ${m0(last.durationSec)}`;
+  $('#m-step').textContent = run ? `Sum ${i + 1} of 10` : D.rec ? `${right} of 10 right` : 'Ten steps up';
+  $('#m-say').textContent = `${run ? `${right} right so far.` : 'Every right answer is a step up.'}${ghost ? ` The checkerboard is you, last time: ${before}.` : ''}`;
+  $('ck-machine', el).set({ ok: (D.ans || []).map(x => x.ok ? 1 : 0), sec: D.qs ? sec : 1e6, over: !run, jump: !D.qs });
+  const box = $('#m-box');
   if (!D.qs) {
     const best = Store.sessions.filter(s => s.caseId === 'maths').sort((a, b) => b.overall - a.overall || a.durationSec - b.durationSec)[0];
-    el.innerHTML = `${head}<p class="lead" style="max-width:38em">Ten questions like the ones inside a case. No calculator: use paper, or do them in your head. After each one you see the quickest way to do it.</p><div class="row"><button class="btn primary" type="button" data-act="maths-start">Start</button>${best ? `<span class="muted">Your best: ${best.drill.correct} of ${best.drill.total} in ${mmss(best.durationSec)} min</span>` : ''}</div>
-    <p class="muted" style="margin-top:30px;max-width:42em">Rusty? Read <a href="#lesson-m-mental">${esc(LESSON['m-mental']?.title || 'the maths lesson')}</a> first.</p>`; return;
+    box.innerHTML = `<div class="ed-panel"><p class="lead">Ten questions like the ones inside a case. No calculator: use paper, or do them in your head. After each one you see the quickest way to do it.</p><div class="row"><button class="btn primary" type="button" data-act="maths-start">Start</button>${best ? `<span>Your best: ${best.drill.correct} of ${best.drill.total} in ${m0(best.durationSec)} min</span>` : ''}</div>
+    <p>Rusty? Read <a href="#lesson-m-mental">${esc(LESSON['m-mental']?.title || 'the maths lesson')}</a> first.</p></div>`; return;
   }
-  const i = D.ans.length - (D.show ? 1 : 0), q = D.qs[i], a = D.show ? D.ans[i] : null;
-  const dots = `<div class="dots" role="img" aria-label="${D.ans.filter(x => x.ok).length} right so far, question ${Math.min(i + 1, 10)} of 10">${D.qs.map((_, j) => `<i class="${D.ans[j] ? (D.ans[j].ok ? 'y' : 'n') : j === i ? 'now' : ''}"></i>`).join('')}</div>`;
   if (D.rec) {
-    const ok = D.ans.filter(x => x.ok).length;
-    el.innerHTML = `${head}${dots}<section class="over2" style="margin-top:22px;border:1.5px solid var(--ink);border-radius:4px" aria-label="The sprint is over"><h2 tabindex="-1" id="m-end">End of sprint</h2><p>That was ten questions in ${mmss(D.sec)} min.</p><p class="state" role="status"><span class="ok">✓</span>Your scorecard is ready.</p><div class="row"><a class="btn primary" href="#score-${esc(D.rec)}">See my scorecard and detailed result</a><a class="btn" href="#recap-${esc(D.rec)}">Recap</a><button class="btn ghost" type="button" data-act="maths-start">Another sprint</button></div></section>`;
+    box.innerHTML = `<section aria-label="The sprint is over"><h2 tabindex="-1" id="m-end">End of sprint</h2><p role="status">That was ten questions in ${m0(D.sec)} min. Your scorecard is ready.</p><div id="m-vs">${api.Versus.line(D.rec)}</div><div class="row"><a class="btn primary" href="#score-${esc(D.rec)}">See my scorecard</a><button class="btn" type="button" data-act="maths-start">Another sprint</button><a class="btn ghost" href="#recap-${esc(D.rec)}">Recap</a></div></section>`;
     if (focus) $('#m-end').focus({ preventScroll: true }); return;
   }
-  el.innerHTML = `${head}<div class="row" style="justify-content:space-between">${dots}<span class="clock" id="m-clock" role="timer" aria-label="Time so far">${mmss((Date.now() - D.at) / 1000)}</span></div>
-  <div class="qbox"><p class="q" id="m-q">${esc(q.q)}</p>${a ? `<div class="fbk" role="status"><p><span class="${a.ok ? 'ok' : 'no'}">${a.ok ? 'Right.' : a.n == null ? `It’s ${withUnit(n0(q.v), q.u)}.` : `Not quite: it’s ${withUnit(n0(q.v), q.u)}, and you said ${n0(a.n)}.`}</span> ${esc(q.how)}.</p><button class="btn primary" type="button" data-act="maths-next" id="m-next">${i === 9 ? 'Finish' : 'Next'}</button></div>`
+  const q = D.qs[i], a = D.show ? D.ans[i] : null;
+  box.innerHTML = `<div class="qbox"><p class="q" id="m-q">${esc(q.q)}</p>${a ? `<div class="fbk" role="status"><p><span class="${a.ok ? 'ok' : 'no'}">${a.ok ? 'Right' : a.n == null ? `It’s ${withUnit(n0(q.v), q.u)}` : `Not quite: it’s ${withUnit(n0(q.v), q.u)}`}</span>${a.ok || a.n == null ? '' : `You said ${n0(a.n)}. `}${esc(q.how)}.</p><button class="btn primary" type="button" data-act="maths-next" id="m-next">${i === 9 ? 'Finish' : 'Next'}</button></div>`
     : `<form class="ans" id="m-form">${numField(q.u, '<input type="text" inputmode="decimal" id="m-n" aria-labelledby="m-q" autocomplete="off">')}<button class="btn primary" type="submit">Check</button><button class="btn ghost" type="button" data-act="maths-pass">Pass</button><span class="no small" id="m-msg" role="alert"></span></form>`}</div>`;
   if (focus) $(focus)?.focus({ preventScroll: true });
 }
@@ -672,7 +680,8 @@ function nextMaths() {
     nextDrill: ok >= 9 ? 'Do the next one faster. Two minutes for ten questions is a good target.' : 'Do another sprint tomorrow. Five minutes a day works better than an hour a week.', drill: { correct: ok, total: 10 }, brief: null, scratch: '',
     transcript: D.qs.flatMap((q, i) => [{ r: 'i', t: q.q }, { r: 'c', t: D.ans[i].n == null ? 'Passed' : withUnit(n0(D.ans[i].n), q.u), ok: D.ans[i].ok ? 1 : 0 }]), answerNotes: D.qs.map((q, i) => ({ i: i * 2 + 1, note: q.how + '.' })), noteLabel: 'How to get there'
   };
-  D.rec = rec.id; saveSession(rec); api.count('maths_finish'); drawMaths('#m-end');
+  D.rec = rec.id; const saved = saveSession(rec); api.count('maths_finish'); drawMaths('#m-end');
+  Promise.resolve(saved).then(() => { const vs = $('#m-vs'); if (vs && D?.rec === rec.id) vs.innerHTML = api.Versus.line(rec.id); });   // the result, once it's saved
 }
 
 /* ------------------------------------------------------------------ casebooks */
@@ -847,7 +856,7 @@ return {
   micFailed(t) { if (S.view !== 'play' || !$('#p-talk')) return false; pState('yours', t); return true; },
   space() { if (P?.pan !== 'cue' || !$('#p-talk')) return false; playTalk(); return true; },
   quiet() { if (P?.v !== 'speaking' || !$('#pfoot .talks')) return false; api.hush(); pState('yours'); return true; },
-  dataChanged(v) { if (v === 'home') { if (!$('#hero-sheet')?.contains(document.activeElement)) home(); } else if (v === 'hub') hub(); else if (v === 'learn') redrawPlans(); },
+  dataChanged(v) { if (v === 'home') { if (!$('#hero-sheet')?.contains(document.activeElement)) home(); } else if (v === 'hub') hub(); else if (v === 'learn') redrawPlans(); else if (v === 'drill' && D?.page === 'maths' && !D.qs) drawMaths(); },
   aiChanged() { if (S.view === 'hub') hub(); },
   parts: { chartSvg, oursOf, SUMS, found, playRecord, shelf, stepsOf }
 };

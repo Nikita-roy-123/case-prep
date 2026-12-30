@@ -4,8 +4,9 @@
 // A page puts <ck-machine data-scene="lift" data-of="{…}"> around a canvas, and a dial if there is one. The rest happens here.
 window.CK_MACHINE = (() => {
 'use strict';
-const { INK, LETTERS, PICS, SIGN, FOLK, THINGS, ROOMS } = window.CK_PIXELS, [PLUM, BRICK, CLAY, CREAM] = [0, 1, 2, 3];
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const { INK, LETTERS, PICS, SIGN, FOLK, THINGS, LIVES, ROOMS, POINTER, HASTE, frames } = window.CK_PIXELS, [PLUM, BRICK, CLAY, CREAM] = [0, 1, 2, 3];
+// Nothing moves if your device asks for less motion, or if you’ve paused it at the foot of the page.
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), less = matchMedia('(prefers-reduced-motion:reduce)'), still = () => less.matches || document.documentElement.hasAttribute('data-still');
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ------------------------------------------------------------------ the pen: it knows four shades, the sky, and whole dots */
@@ -27,22 +28,32 @@ function penOf(canvas, w, h) {
     c.fillStyle = INK[ink]; x = Math.round(x - long(text, size) * at);
     [...String(text).toUpperCase()].forEach((l, n) => { const g = LETTERS[l]; if (g) [...g].forEach((row, j) => { for (let i = 0; i < 3; i++) if (row & (4 >> i)) c.fillRect(x + (n * 4 + i) * size, y + j * size, size, size); }); });
   };
-  const inside = (x, y, bw, bh, draw) => { c.save(); c.beginPath(); c.rect(x, y, bw, bh); c.clip(); draw(); c.restore(); };
-  return { w, h, box, sky, dots, art, write, long, inside };
+  const inside = (x, y, bw, bh, draw) => { c.save(); c.beginPath(); c.rect(x, y, bw, bh); c.clip(); draw(); c.restore(); }, down = (dy, draw) => { c.save(); c.translate(0, dy); draw(); c.restore(); };
+  return { w, h, t: 0, box, sky, dots, art, write, long, inside, down };   // t: the time in seconds, for the small motions. When nothing is to move, it stays at 0
 }
 
 /* ------------------------------------------------------------------ a picture on its own, as an <img> */
 // at: how much of it is yours, from 0 to 1. What’s still missing is only an outline, and it fills up from below.
+// A picture that’s all yours holds its eight frames side by side. machine.css shows the first one, and says when they run.
 const kept = {}, PART = [BRICK, PLUM, CLAY];
 function pic(name, at = 1, cls = '') {
-  const rows = PICS[name]; if (!rows) return ''; const key = name + (at < 1 ? Math.round(at * rows.length) : '');
+  const rows = PICS[name]; if (!rows) return ''; const w = rows[0].length, h = rows.length, all = at >= 1, key = name + (all ? '' : Math.round(at * h));
   if (!kept[key]) {
-    const cv = document.createElement('canvas'), pen = penOf(cv, rows[0].length, rows.length), from = at < 1 ? rows.length - Math.round(at * rows.length) : 0;
+    const cv = document.createElement('canvas'), pen = penOf(cv, all ? w * 8 : w, h), from = h - Math.round(at * h);
     const gap = (x, y) => (rows[y]?.[x] ?? '.') === '.', edge = (x, y) => gap(x - 1, y) || gap(x + 1, y) || gap(x, y - 1) || gap(x, y + 1);
-    rows.forEach((r, y) => y >= from ? pen.art([r], 0, y) : pen.art([r.replace(/[123]/g, (d, x) => edge(x, y) ? d : '.')], 0, y, { one: BRICK }));
+    if (all) frames(name).forEach((f, i) => pen.art(f, i * w, 0));
+    else rows.forEach((r, y) => y >= from ? pen.art([r], 0, y) : pen.art([r.replace(/[123]/g, (d, x) => edge(x, y) ? d : '.')], 0, y, { one: BRICK }));
     kept[key] = cv.toDataURL();
   }
-  return `<img class="ed-pic${cls ? ' ' + cls : ''}" src="${kept[key]}" style="--w:${rows[0].length}" width="${rows[0].length}" height="${rows.length}" alt="">`;
+  return `<img class="ed-pic${all ? ' moves' : ''}${cls ? ' ' + cls : ''}" src="${kept[key]}" style="--w:${w}${all && HASTE[name] ? `;--t:${HASTE[name]}s` : ''}" width="${w}" height="${h}" alt="">`;
+}
+
+/* ------------------------------------------------------------------ the pointer, two pixels for each dot */
+// style.css says where each of them is used. Whoever has asked for strong contrast keeps the pointer of their device.
+if (!matchMedia('(forced-colors:active),(prefers-contrast:more)').matches) for (const [name, [[x, y], ...rows]] of Object.entries(POINTER)) {
+  const w = rows[0].length, h = rows.length, d = INK.map(() => ''); rows.forEach((r, j) => { for (const m of r.matchAll(/0+|1+|2+|3+/g)) d[m[0][0]] += `M${m.index} ${j}h${m[0].length}v1H${m.index}z`; });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${d.map((p, i) => p && `<path fill="${INK[i]}" d="${p}"/>`).join('')}</svg>`;
+  document.documentElement.style.setProperty('--cur-' + name, `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x * 2 + 1} ${y * 2 + 1},${{ hand: 'pointer', press: 'pointer', open: 'grab', fist: 'grabbing', beam: 'text', no: 'not-allowed' }[name] || 'default'}`);
 }
 
 // The picture that stands for a lesson, a kind of case or a page, and the top of a page: its title and such, with that picture beside it.
@@ -60,61 +71,86 @@ function bar(parts, ghost) {
 }
 
 /* ------------------------------------------------------------------ the scenes */
+const BEAT = 125;   // thousandths of a second
 const GROUND = 156, was = {};   // was: how each scene looked before the page was drawn again, so that it goes on from there
-const SKY = (p, top = 12) => {
-  p.sky(0, top, p.w, p.h - top);
-  for (const [x, y, w] of [[96, 22, 18], [101, 19, 9], [6, 34, 14], [10, 31, 7], [122, 50, 12]]) p.box(CREAM, x, y, w, 3);
-};
-// An office building with seven floors, one for each position. The floors you’ve reached are lit, and so is a part of the next one. The lift goes
-// to the floor that the dial points at, and on every floor below stands the you of before.
-// d: { at: your floor, part: how much of the next one is lit, names, notes }
+const near = (a, b, by) => a < b ? Math.min(b, a + by) : Math.max(b, a - by);
+// A flag in the wind: each column of the cloth goes up and down a little later than the one before it. dir: 1 to the right of its pole, -1 to the left.
+const flag = (p, x, y, w, dir, column) => { for (let i = 1; i <= w; i++) { const s = Math.sin(i * .55 - p.t * 5); column(x + dir * i, y + Math.round(s * Math.min(1, i / 4)), s); } };
+// Everyone blinks now and then.
+const blink = (p, x, y) => { if (p.t % 4.3 > 4.15) { p.box(CLAY, x + 3, y + 3, 1, 1); p.box(CLAY, x + 5, y + 3, 1, 1); } };
+// An office building with seven floors, one for each position, and their names beside it (they are text in the page, over the sky at the right). You
+// stand on your floor, the floors that you’ve reached are lit, and so is a part of the next one. On every floor below stands the you of before.
+// The dial sends the empty lift around. After a step up you walk to the lift yourself, and ride up to your new floor.
+// The rest is only there to be alive: a flag on the roof, clouds, plants, clocks and screens, a hello from you now and then, and a rickshaw on the road.
+// d: { at: your floor, from: the one that you were last seen on, part: how much of the next one is lit, notes: the top line for each floor, joy: you keep your arms up }
+const FLOORS = 7, WIDE = 78, JOY = 2.2, BITS = [[2, 0, 1], [9, .5, 2], [15, .2, 1], [22, .75, 2], [28, .1, 2], [35, .45, 1], [41, .85, 2], [48, .3, 1], [54, .65, 2], [61, .05, 1], [67, .55, 2], [74, .35, 1]];
+const SKY = 8, CLOUDS = [[122, 22, 18, .6], [30, 16, 12, .35]], DRIVE = frames('rickshaw'), road = t => 150 - (t + 24) % 32 * 26;   // eight rows of sky above the roof. The rickshaw comes every 32 seconds, and takes six to drive by
 function lift(d) {
-  const SPOT = 38, CAR = 20, top = i => 162 - (i + 1) * 20;
-  let to = d.at, car = was.lift?.at === d.at ? d.at : was.lift ? was.lift.at : 0, x = car === d.at ? SPOT : CAR, pace = 0; was.lift = { at: d.at };
+  const ROOM = 25, SPOT = ROOM + 4, CAR = 11, top = i => 142 - i * 20, old = was.lift, me = Math.min(d.from ?? d.at, d.at);
+  // How: you stand, wait, walk in, go up, walk out, or cheer. glow: how much of each floor is lit. A ride goes on when the page is drawn again.
+  const s = was.lift = old?.at === d.at ? old : { at: d.at, me, car: me, x: SPOT, how: 'stand', t: 0, glow: old?.me === me ? old.glow : Array.from({ length: FLOORS }, (_, i) => i <= me ? 1 : me === d.at && i === me + 1 ? d.part : 0) };
+  const want = i => i <= (s.how === 'up' ? Math.floor(s.car + .001) : s.me) ? 1 : s.me < d.at ? s.glow[i] : i === d.at + 1 ? d.part : 0;
+  let to = d.at, pace = 0; if (s.how === 'cheer' && s.t >= JOY && !d.joy) s.how = 'stand';
   return {
-    w: 144, h: 168, turn(k) { to = k; }, end() { car = to; x = to === d.at ? SPOT : CAR; },
-    step(dt) {
-      const want = to === d.at && car === d.at ? SPOT : CAR;
-      if (x !== want) { x = x < want ? Math.min(want, x + 46 * dt) : Math.max(want, x - 70 * dt); pace += dt * 9; return true; }
-      if (car !== to) { const go = clamp(Math.abs(to - car) * 5, 1.4, 6) * dt; car = car < to ? Math.min(to, car + go) : Math.max(to, car - go); return true; }
-      return false;
+    w: 150, h: 168 + SKY, turn(k) { to = k; }, get here() { return s.how === 'up' ? null : s.me; },
+    end() { Object.assign(s, { me: d.at, car: to, x: SPOT, how: d.joy ? 'cheer' : 'stand', t: JOY }); s.glow = s.glow.map((_, i) => want(i)); },
+    step(dt, t) {
+      let more = false; s.glow = s.glow.map((v, i) => { const w = want(i); if (v !== w) more = true; return near(v, w, 3 * dt); }); pace += 9 * dt;
+      if (s.me < d.at) {
+        if (s.how === 'wait') { if ((s.t -= dt) <= 0) s.how = 'in'; }
+        else if (s.how === 'in') { if (s.car !== s.me) s.car = near(s.car, s.me, 4 * dt); else if ((s.x = near(s.x, CAR, 30 * dt)) === CAR) s.how = 'up'; }
+        else if (s.how === 'up') { s.car = near(s.car, d.at, clamp((d.at - s.car) * 2, .8, 3) * dt); if (s.car === d.at) { s.me = d.at; s.how = 'out'; } }
+        else { s.how = 'wait'; s.t = .8; }
+        return true;
+      }
+      if (s.how === 'out') { if ((s.x = near(s.x, SPOT, 30 * dt)) === SPOT) { s.how = 'cheer'; s.t = 0; } return true; }
+      if (s.how === 'cheer' && s.t < JOY) { more = true; s.t += dt; if (s.t >= JOY && !d.joy) s.how = 'stand'; }
+      if (s.car !== to) { more = true; s.car = near(s.car, to, clamp(Math.abs(to - s.car) * 5, 1.4, 6) * dt); }
+      return more || road(t) > -16 && 38;   // the rickshaw drives a dot further every 38 thousandths of a second
     },
     draw(p) {
-      SKY(p);
-      // the roof, with a tank and an aerial, and a flag for a Partner
-      p.box(PLUM, 11, 19, 122, 3); p.box(BRICK, 100, 14, 14, 5); p.box(PLUM, 100, 13, 14, 1); p.box(PLUM, 30, 12, 1, 7); p.box(PLUM, 27, 14, 7, 1);
-      if (d.at === 6) { p.box(PLUM, 72, 12, 1, 7); p.box(CREAM, 73, 12, 9, 4); }
-      p.box(PLUM, 13, 22, 118, 140); p.box(BRICK, 14, 22, 3, 140); p.box(BRICK, 127, 22, 3, 140);
-      for (let i = 0; i < 7; i++) {
-        const y = top(i), lit = i <= d.at ? 93 : i === d.at + 1 ? Math.round(93 * d.part) : 0, things = how => { for (const [k, tx, up, flip] of ROOMS[i]) p.art(THINGS[k], 34 + tx, up ? y + up : y + 18 - THINGS[k].length, { ...how, flip }); };
-        if (lit < 93) things({ one: BRICK });
-        if (lit) p.inside(34, y, lit, 18, () => { p.box(CREAM, 34, y, 93, 18); things({}); if (i < d.at) p.art(FOLK.you, SPOT, y + 5, { ghost: PLUM }); });
-        p.box(BRICK, 14, y + 18, 116, 1); p.box(PLUM, 17, y + 19, 110, 1);
+      const t = p.t; p.sky(0, 12, p.w, p.h - 12);
+      for (const [x, y, w, pace] of CLOUDS) { const at = ((x + 20 - t * pace) % 170 + 170) % 170 - 20; p.box(CREAM, at, y, w, 2); p.box(CREAM, at + 4, y - 2, w / 2, 2); }
+      p.down(SKY, () => this.house(p, t));
+      p.box(PLUM, 0, 0, p.w, 12); p.write(`Floor ${to + 1} of ${FLOORS}`, 4, 4, CREAM); p.write(d.notes[to], p.w - 4, 4, CLAY, 1, 1);
+    },
+    house(p, t) {
+      // the roof, with a tank, an aerial whose light goes on and off, and a flag. For a Partner there are two
+      p.box(PLUM, 2, 19, 107, 3); p.box(BRICK, 82, 14, 14, 5); p.box(PLUM, 82, 13, 14, 1); p.box(PLUM, 20, 8, 1, 11); p.box(PLUM, 17, 11, 7, 1); p.box(PLUM, 18, 14, 5, 1); if (t % 3 < 1.2) p.box(BRICK, 20, 7, 1, 1);
+      for (const x of s.me === FLOORS - 1 ? [36, 60] : [50]) { p.box(PLUM, x, 5, 1, 14); flag(p, x, 6, 12, 1, (cx, cy, bend) => p.box(bend > .85 ? CLAY : BRICK, cx, cy, 1, 7)); }
+      p.box(PLUM, 4, 22, 103, 140); p.box(BRICK, 5, 22, 3, 140); p.box(BRICK, 103, 22, 3, 140);
+      for (let i = 0; i < FLOORS; i++) {
+        const y = top(i), lit = Math.round(WIDE * s.glow[i]);
+        const things = how => ROOMS[i].forEach(([k, tx, up, flip], n) => { const rows = t && how.one == null && LIVES[k] ? LIVES[k](THINGS[k], t + n * 1.7 + i) : THINGS[k]; p.art(rows, ROOM + tx, up ? y + up : y + 18 - rows.length, { ...how, flip }); });
+        if (lit < WIDE) things({ one: BRICK });
+        if (lit) p.inside(ROOM, y, lit, 18, () => { p.box(CREAM, ROOM, y, WIDE, 18); things({}); if (i < s.me || (s.how === 'up' && i < s.car)) p.art(FOLK.you, SPOT, y + 5, { ghost: PLUM }); });
+        p.box(BRICK, 5, y + 18, 101, 1); p.box(PLUM, 8, y + 19, 95, 1);
       }
+      if (s.how === 'cheer' && s.t < JOY) for (const [x, wait, ink] of BITS) { const f = (s.t - wait) * 14; if (f > 0 && f < 17) p.box(ink, ROOM + x + Math.round(Math.sin(f / 2 + x)), top(s.me) + f, 2, 1); }
       // the shaft, the lift and you
-      const y = Math.round(162 - (car + 1) * 20); p.box(PLUM, 17, 22, 16, 140); p.box(BRICK, 24, 22, 1, y - 22);
-      p.box(CLAY, 18, y, 14, 18); p.box(CREAM, 19, y + 2, 12, 14); p.box(BRICK, 18, y + 16, 14, 2);
-      const walks = x !== SPOT && x !== CAR; p.art(FOLK[walks ? (Math.floor(pace) % 2 ? 'step' : 'pass') : 'you'], x, (walks ? top(d.at) + 5 : x === CAR ? y + 3 : top(d.at) + 5), { flip: walks && !(to === d.at && car === d.at) });
-      // the floor that the dial points at
-      const a = top(to) + 9; for (let i = 0; i < 4; i++) p.box(PLUM, 133 + i, a - i, 1, 1 + 2 * i);
-      p.box(PLUM, 0, 162, 144, 6); for (let i = 0; i < 144; i += 12) p.box(BRICK, i, 165, 6, 1); p.dots(BRICK, 0, 160, 13, 2); p.dots(BRICK, 131, 160, 13, 2);
-      p.box(PLUM, 0, 0, 144, 12); p.write(d.names[to], 4, 4, CREAM); p.write(d.notes[to], 140, 4, CLAY, 1, 1);
+      const y = Math.round(top(s.car)), walks = s.x !== SPOT && s.x !== CAR; p.box(PLUM, 8, 22, 16, 140); p.box(BRICK, 15, 22, 1, y - 22);
+      p.box(CLAY, 9, y, 14, 18); p.box(CREAM, 10, y + 2, 12, 14); p.box(BRICK, 9, y + 16, 14, 2);
+      const joy = s.how === 'cheer', hop = !joy ? 0 : s.t < JOY ? Math.round(Math.abs(Math.sin(s.t * 7)) * 2) : t % 3 > 2.6 ? 1 : 0, fy = s.x === CAR ? y + 3 : top(s.me) + 5 - hop;
+      p.art(FOLK[walks ? (Math.floor(pace) % 2 ? 'step' : 'pass') : joy ? 'cheer' : s.how === 'stand' && t % 11 > 9.2 ? (Math.floor(t * 3) % 2 ? 'hi' : 'hey') : 'you'], s.x, fy, { flip: walks && s.how === 'in' }); if (!walks) blink(p, s.x, fy);
+      p.box(PLUM, 0, 162, p.w, 6); for (let i = 0; i < p.w; i += 12) p.box(BRICK, i, 165, 6, 1); p.dots(BRICK, 0, 160, 4, 2); p.dots(BRICK, 107, 160, 43, 2);
+      if (road(t) > -16) p.art(DRIVE[Math.floor(t * 7) % 2], road(t), 152);
     }
   };
 }
 
 // Two towers of bricks, a brick for every point: yours on the left, and the one to beat on the right, as a checkerboard. Red is for your answers,
 // black for a harder case, orange for speed. d: { a: [answers, difficulty, speed], b: the same or null, plan: you haven’t built it yet, la, lb, mid, key }
-const ROW = 5;
+// 100 is the most there can be, and that tower is as high as the screen: 20 rows of five.
+const ROW = 5, BW = 7, BH = 5;
 function tower(p, x, parts, how, part = 1) {
   const all = parts.reduce((a, b) => a + b, 0), n = Math.round(all * part);
   for (let i = 0, k = 0, left = parts[0]; i < n; i++, left--) {
     while (left <= 0) left = parts[++k];
-    const bx = x + (i % ROW) * 6, by = GROUND - 4 * (Math.floor(i / ROW) + 1);
-    if (how === 'ghost') p.dots(PART[k], bx, by, 5, 3);
-    else { p.box(PART[k], bx, by, 5, 3); if (how === 'plan') p.box(CREAM, bx + 1, by + 1, 3, 1); else if (k === 2) p.box(BRICK, bx, by + 2, 5, 1); }
+    const bx = x + (i % ROW) * (BW + 1), by = GROUND - (BH + 1) * (Math.floor(i / ROW) + 1);
+    if (how === 'ghost') p.dots(PART[k], bx, by, BW, BH);
+    else { p.box(PART[k], bx, by, BW, BH); if (how === 'plan') p.box(CREAM, bx + 1, by + 1, BW - 2, BH - 2); else if (k === 2) p.box(BRICK, bx, by + BH - 1, BW, 1); }
   }
-  return GROUND - 4 * Math.ceil(n / ROW);
+  return GROUND - (BH + 1) * Math.ceil(n / ROW);
 }
 const sumOf = a => (a || []).reduce((x, y) => x + y, 0);
 function towers(d) {
@@ -126,18 +162,18 @@ function towers(d) {
     step(dt) { if (mix < 1) mix = Math.min(1, mix + dt / .35); else if (t < 1) t = Math.min(1, t + dt / 1.1); return t < 1 || mix < 1; },
     draw(p) {
       p.box(CREAM, 0, 12, 144, 156); for (let y = 100; y < 148; y += 4) for (let x = y % 8 ? 2 : 6; x < 144; x += 8) p.box(CLAY, x, y, 1, 1);
-      const A = 26, B = 88, mine = now(), e = ease(t); p.dots(CLAY, 0, GROUND - 3, 144, 3);
-      const lot = x => { p.dots(CLAY, x, GROUND - 48, 29, 48); p.write('?', x + 10, GROUND - 32, PLUM, 3); };   // nothing stands here yet
+      const A = 21, B = 84, MID = 20, mine = now(), e = ease(t); p.dots(CLAY, 0, GROUND - 3, 144, 3);
+      const lot = x => { p.dots(CLAY, x, GROUND - 60, 39, 60); p.write('?', x + 15, GROUND - 38, PLUM, 3); };   // nothing stands here yet
       const ya = mine ? tower(p, A, mine, d.plan ? 'plan' : 'solid', e) : lot(A);
       if (d.b) {
-        const yb = tower(p, B, d.b, 'ghost'), line = GROUND - Math.ceil(4 * sumOf(d.b) / ROW);
+        const yb = tower(p, B, d.b, 'ghost'), line = GROUND - Math.ceil((BH + 1) * sumOf(d.b) / ROW);
         for (let x = A - 8; x < B - 2; x += 4) p.box(PLUM, x, line, 2, 1);
-        p.art(FOLK.you, B + 10, yb - 13, { ghost: PLUM });
+        p.art(FOLK.you, B + 15, yb - 13, { ghost: PLUM });
       } else lot(B);
-      const up = !d.plan && t === 1 && d.b && sumOf(to) > sumOf(d.b);
-      if (d.plan) p.art(FOLK.you, 6, GROUND - 13); else p.art(FOLK[up ? 'cheer' : 'you'], A + 10, ya - 13);
-      p.box(PLUM, 0, GROUND, 144, 12); p.write(d.la, A + 15, GROUND + 4, CREAM, 1, .5); p.write(d.lb, B + 15, GROUND + 4, CLAY, 1, .5);
-      p.box(PLUM, 0, 0, 144, 12); if (mine) p.write(Math.round(sumOf(mine) * e), A + 15, 4, CREAM, 1, .5); if (d.b) p.write(sumOf(d.b), B + 15, 4, CLAY, 1, .5); if (d.mid && t === 1) p.write(d.mid, 72, 4, CREAM, 1, .5);
+      const up = !d.plan && t === 1 && d.b && sumOf(to) > sumOf(d.b), hop = up && p.t % 3 > 2.2 ? Math.round(Math.abs(Math.sin(p.t * 8)) * 2) : 0, [fx, fy] = d.plan ? [6, GROUND - 13] : [A + 15, ya - 13 - hop];
+      p.art(FOLK[up ? 'cheer' : 'you'], fx, fy); blink(p, fx, fy);
+      p.box(PLUM, 0, GROUND, 144, 12); p.write(d.la, A + MID, GROUND + 4, CREAM, 1, .5); p.write(d.lb, B + MID, GROUND + 4, CLAY, 1, .5);
+      p.box(PLUM, 0, 0, 144, 12); if (mine) p.write(Math.round(sumOf(mine) * e), A + MID, 4, CREAM, 1, .5); if (d.b) p.write(sumOf(d.b), B + MID, 4, CLAY, 1, .5); if (d.mid && t === 1) p.write(d.mid, 72, 4, CREAM, 1, .5);
     }
   };
 }
@@ -161,7 +197,7 @@ function stairs(d) {
       SKYLINE(p, W, H, FLOOR);
       for (let i = 1; i <= 10; i++) { p.box(PLUM, px(i) - 3, foot(i), W, FLOOR - foot(i)); p.box(BRICK, px(i) - 2, foot(i) + 1, W, FLOOR - foot(i) - 1); }
       for (let i = 1; i <= 10; i++) { p.box(PLUM, px(i) - 3, foot(i), 1, FLOOR - foot(i)); p.box(CLAY, px(i) - 2, foot(i) + 1, step - 2, 1); }
-      p.box(PLUM, W - 8, foot(10) - 14, 1, 14); p.box(CREAM, W - 17, foot(10) - 14, 9, 6); p.dots(PLUM, W - 17, foot(10) - 14, 9, 6);
+      p.box(PLUM, W - 8, foot(10) - 14, 1, 14); flag(p, W - 8, foot(10) - 13, 9, -1, (x, y) => { p.box(CREAM, x, y, 1, 6); p.dots(PLUM, x, y, 1, 6); });
       p.box(PLUM, 0, FLOOR, W, 8); for (let i = 4; i < W; i += 14) p.box(BRICK, i, FLOOR + 3, 7, 1);
       const at = v => { const a = Math.floor(v), f = v - a; return [px(v) - 1, foot(a) - 13 - (f ? Math.sin(f * Math.PI) * 6 + f * high : 0)]; };
       if (d.ghost) p.art(FOLK.you, ...at(him).map((v, i) => i ? v : v - 3), { ghost: PLUM });
@@ -182,18 +218,29 @@ class Machine extends HTMLElement {
     const d = JSON.parse(this.dataset.of || '{}'), cv = this.querySelector('canvas'); this.dial = this.querySelector('.ed-dial');
     this.scene = SCENES[this.dataset.scene](d); this.pen = penOf(cv, this.scene.w, this.scene.h); this.stops = d.stops || [];
     if (this.dial) this.turning(d);
-    if (still()) this.scene.end(); this.scene.draw(this.pen);
-    this.eye = new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; this.go(); }, { threshold: .3 }); this.eye.observe(cv);
+    if (still()) this.scene.end(); this.show(); this.eye = new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; this.go(); }, { threshold: .3 }); this.eye.observe(cv);
   }
-  disconnectedCallback() { this.eye?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0; }
-  // It runs only while something moves and someone can see it.
+  disconnectedCallback() { this.eye?.disconnect(); cancelAnimationFrame(this.raf); clearTimeout(this.nap); this.raf = 0; }
+  show(now = performance.now()) { this.pen.t = still() ? 0 : now / 1000; this.scene.draw(this.pen); this.mark(); }
+  // It runs only while someone can see it. A step says how it goes on: true, at once; a number, after so many thousandths of a second; or false, when
+  // nothing is left but the small motions. For those, eight times a second is enough.
   go() {
-    if (still()) { this.scene.end(); this.scene.draw(this.pen); return; }
-    if (this.raf || !this.seen) return; let then = performance.now();
-    const tick = now => { const dt = clamp((now - then) / 1000, 0, .05), more = this.scene.step(dt); then = now; this.scene.draw(this.pen); this.raf = more && this.seen && this.isConnected ? requestAnimationFrame(tick) : 0; };
+    clearTimeout(this.nap); if (still()) { this.scene.end(); this.show(); return; }
+    if (this.raf || !this.seen) return; let then = performance.now(), slow = false;
+    const tick = now => {
+      this.raf = 0; if (still()) { this.go(); return; }
+      const more = this.scene.step(clamp((now - then) / 1000, 0, slow ? .2 : .05), now / 1000); then = now; this.show(now); if (!this.seen || !this.isConnected) return;
+      const next = () => { this.raf = requestAnimationFrame(tick); }; slow = more !== true; if (slow) this.nap = setTimeout(next, more || BEAT); else next();
+    };
     this.raf = requestAnimationFrame(tick);
   }
   set(o) { this.scene.set?.(o); this.go(); }
+  // “You’re here” stands at one of the names beside the building, and moves with you. Once you’ve arrived, the page hears about it.
+  mark() {
+    const at = this.scene.here; if (at === undefined || at === this.at) return; const first = this.at === undefined; this.at = at;
+    this.querySelectorAll('.ed-names [data-at]').forEach(e => { const on = Number(e.dataset.at) === at; e.classList.toggle('here', on); e.classList.toggle('new', on && !first); });
+    if (at != null) this.dispatchEvent(new CustomEvent('ck-arrived', { bubbles: true, detail: at }));
+  }
   // The dial turns by dragging, by a click next to it and with the arrow keys.
   turning(d) {
     const el = this.dial, n = this.stops.length, spot = e => { const r = el.getBoundingClientRect(), a = Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) * 180 / Math.PI; return clamp(Math.round((a + 135) / 270 * (n - 1)), 0, n - 1); };
@@ -210,16 +257,27 @@ class Machine extends HTMLElement {
   done() { this.dispatchEvent(new CustomEvent('ck-turned', { bubbles: true, detail: { k: this.k, value: this.stops[this.k]?.value } })); }
   face() {
     const s = this.stops[this.k] || {}, n = this.stops.length; this.dial.style.setProperty('--turn', turnOf(this.k, n)); was['dial' + n] = this.k;
-    this.dial.setAttribute('aria-valuenow', this.k); this.dial.setAttribute('aria-valuetext', [s.name, s.text].filter(Boolean).join('. ').replace(/<[^>]+>/g, ''));
+    this.dial.setAttribute('aria-valuenow', this.k); this.dial.setAttribute('aria-valuetext', [s.name, s.head, s.text].filter(Boolean).join('. ').replace(/<[^>]+>/g, ''));
     for (const say of this.querySelectorAll('[data-say]')) { const html = s[say.dataset.say] || ''; if (say.dataset.now === html) continue; const first = say.dataset.now == null && say.innerHTML; say.dataset.now = html; if (!first) say.innerHTML = html; }
     this.querySelectorAll('[data-stop]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.stop) === this.k));
   }
 }
 if (window.customElements && !customElements.get('ck-machine')) customElements.define('ck-machine', Machine);
 
+/* ------------------------------------------------------------------ the small motions of the page: one beat for all of them, eight times a second */
+// The headline floats, eight pixels up and down in four seconds, and its second line comes half a second later. It goes in whole pixels, so the letters stay sharp.
+// The pictures in these places take turns of two seconds, so that never more than one of them moves. Where people read or think, nothing moves by itself.
+const TURNS = '.view:not(.hide) :is(.asks,.set,.tiles,.chatpic,.road .now) .moves', TURN = 16, put = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; }; let beats = 0;
+setInterval(() => {
+  const off = still(); if (document.hidden || (off && !beats)) return; beats = off ? 0 : beats + 1;   // paused: everything goes back to its place, once
+  document.querySelectorAll('.view:not(.hide) h1>.bob').forEach((e, i) => { if (off || !(e.since <= beats + 9)) e.since = off ? NaN : beats + i * 4; put(e, 'top', off ? '' : Math.round(4 * Math.cos(Math.max(0, beats - e.since) * Math.PI / TURN) - 4) + 'px'); });
+  const all = document.querySelectorAll(TURNS), at = beats % (TURN * Math.max(4, all.length));
+  all.forEach((e, i) => { const t = parseFloat(e.style.getPropertyValue('--t')) || 1.4, k = !off && i === Math.floor(at / TURN) ? Math.floor(at % TURN / t) : 0; put(e, 'objectPosition', k % 8 && k < 8 * Math.floor(2 / t) ? k % 8 / 7 * 100 + '% 0px' : ''); });
+}, BEAT);
+
 /* ------------------------------------------------------------------ the parts, as HTML */
 const open = (scene, d, cls = '') => `<ck-machine data-scene="${scene}" data-of="${esc(JSON.stringify(d))}"${cls ? ` class="${cls}"` : ''}>`;
-const screen = (cls = '') => `<div class="ed-screen${cls ? ' ' + cls : ''}" aria-hidden="true"><canvas></canvas></div>`;
+const screen = (cls = '', over = '') => `<div class="ed-screen${cls ? ' ' + cls : ''}"><canvas aria-hidden="true"></canvas>${over}</div>`;
 const dial = (label, n, k) => `<div class="ed-dial" role="slider" tabindex="0" aria-label="${esc(label)}" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${k}" style="--turn:${turnOf(k, n)};--step1:${270 / (n - 1)}deg"><i></i></div>`;
 return { pic, sign, head, bar, open, close: '</ck-machine>', screen, dial, still, penOf, INK };
 })();

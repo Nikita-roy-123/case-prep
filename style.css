@@ -38,7 +38,9 @@ b,strong{font-weight:650}
 a,.link{color:inherit;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:.2em}
 a:hover,.link:hover{text-decoration-color:var(--brick);text-decoration-thickness:3px}
 button,select,input,textarea{font:inherit;color:inherit}
-button,summary{cursor:pointer}
+/* the pointer: machine.js draws these seven, and until then they're the ones of the device */
+:root{--cur-arrow:default;--cur-hand:pointer;--cur-press:pointer;--cur-open:grab;--cur-fist:grabbing;--cur-beam:text;--cur-no:not-allowed}
+html,label{cursor:var(--cur-arrow)}input,textarea{cursor:var(--cur-beam)}a[href],button,summary,select{cursor:var(--cur-hand)}:is(a[href],button,summary):active{cursor:var(--cur-press)}
 summary{font-weight:600;font-size:15.5px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:.2em}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px;clip-path:none!important}
 pre,.scroll{overflow-x:auto}.scroll{position:relative}code{overflow-wrap:anywhere;font-family:inherit}
@@ -68,7 +70,8 @@ sup,sub{font-size:max(13px,.76em);line-height:0}
 .ed-pic{width:calc(1px*var(--w,16)*var(--s,3));height:auto;flex:none}
 .framed{background:#fbeedd;padding:9px;box-sizing:content-box;clip-path:var(--cut)}   /* a picture on a tile of its own, also in the dark */
 @media(prefers-reduced-motion:no-preference){.btn,.opt,.pickt,.tile,.casechip,.dayc,.chips button,.topics button,.ed-exhibit{transition:background-color .16s,border-color .16s}}
-@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.foot .mo{display:none}}
+[data-still] *,[data-still] ::before,[data-still] ::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}   /* paused at the foot of the page */
 @media(max-width:860px){h1{font-size:56px}.crumb+h1{font-size:46.67px}h2{font-size:37.33px}.page{padding-top:32px}}
 @media(max-width:480px){h1,.page.read h1{font-size:46.67px}.lead{font-size:18px}.page{padding-top:26px}body{font-size:16.5px}}
 
@@ -114,7 +117,7 @@ claude-header :focus-visible{outline-offset:-5px}
 .btn.small{min-height:40px;padding:0 13px 1px;border-bottom-width:5px;font:600 15px/1.2 var(--b)}
 .btn.small:active{border-bottom-width:3px}
 @media(pointer:coarse){.btn.small{min-height:44px}}
-.btn:disabled{background:transparent;border-color:var(--line);color:var(--muted);cursor:not-allowed;transform:none}
+.btn:disabled{background:transparent;border-color:var(--line);color:var(--muted);cursor:var(--cur-no);transform:none}
 .link{border:0;background:none;padding:4px 0;min-height:44px;text-decoration-line:underline;font-weight:600;text-align:left}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .seg{display:inline-flex;flex-wrap:wrap;border:var(--d) solid var(--edge);clip-path:var(--cut);background:var(--card)}
@@ -124,19 +127,19 @@ claude-header :focus-visible{outline-offset:-5px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button:focus-visible{outline-offset:-5px;outline-color:var(--clay)}
 select,textarea,input:not([type=checkbox],[type=radio],[type=range]){min-height:46px;max-width:100%;padding:8px 12px;border:var(--d) solid var(--rim);border-radius:0;clip-path:var(--cut);background-color:var(--card);font-size:16px;line-height:1.5;appearance:none}
-select{padding-right:42px;cursor:pointer;text-overflow:ellipsis;background-image:linear-gradient(var(--ink) 0 0),linear-gradient(var(--ink) 0 0),linear-gradient(var(--ink) 0 0);background-repeat:no-repeat;background-size:15px 3px,9px 3px,3px 3px;background-position:right 13px top calc(50% - 3px),right 16px top 50%,right 19px top calc(50% + 3px)}
+select{padding-right:42px;text-overflow:ellipsis;background-image:linear-gradient(var(--ink) 0 0),linear-gradient(var(--ink) 0 0),linear-gradient(var(--ink) 0 0);background-repeat:no-repeat;background-size:15px 3px,9px 3px,3px 3px;background-position:right 13px top calc(50% - 3px),right 16px top 50%,right 19px top calc(50% + 3px)}
 textarea{display:block;width:100%;resize:vertical}
 :is(select,input,textarea):hover{border-color:var(--ink)}
 :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range])):focus-visible{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--clay);outline-color:transparent;clip-path:var(--cut)!important}
 ::placeholder{color:var(--muted);opacity:1}
 label.f,.filters label,.fld{display:flex;flex-direction:column;gap:5px;font-size:15px;font-weight:600;line-height:1.4}
 label.f>*,.filters label>*,.fld>:is(input,textarea){font-weight:400}
-input[type=checkbox]{flex:none;display:grid;place-items:center;width:22px;height:22px;margin:0;appearance:none;border:var(--d) solid var(--rim);clip-path:var(--cut);background:var(--card);cursor:pointer}
+input[type=checkbox]{flex:none;display:grid;place-items:center;width:22px;height:22px;margin:0;appearance:none;border:var(--d) solid var(--rim);clip-path:var(--cut);background:var(--card);cursor:var(--cur-hand)}
 input[type=checkbox]:hover{border-color:var(--ink)}
 input[type=checkbox]:checked{background:var(--green);border-color:var(--green)}
 input[type=checkbox]:checked::before,.box[aria-pressed=true]::before,.tick.on::before{content:"✓";font:400 25px/16px var(--h);color:var(--card);text-align:center}
-.tick2{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer;margin-top:6px;width:fit-content}
-input[type=range]{appearance:none;width:100%;height:36px;margin:0;background:linear-gradient(var(--edge) 0 0) center/100% 6px no-repeat;cursor:pointer}
+.tick2{display:flex;gap:11px;align-items:center;min-height:44px;cursor:var(--cur-hand);margin-top:6px;width:fit-content}
+input[type=range]{appearance:none;width:100%;height:36px;margin:0;background:linear-gradient(var(--edge) 0 0) center/100% 6px no-repeat;cursor:var(--cur-hand)}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:27px;border:0;border-radius:0;background:var(--brick)}
 input[type=range]::-moz-range-thumb{width:18px;height:27px;border:0;border-radius:0;background:var(--brick)}
 .box{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:-11px;padding:0;border:0;background:none}
@@ -199,6 +202,7 @@ table.log td{vertical-align:middle}table.log td.num{white-space:nowrap}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px 56px;align-items:center;padding-block:clamp(28px,4vw,52px) clamp(48px,5vw,72px)}
 .hero h1{margin-bottom:.32em}
 .hero h1 span{display:inline-block}
+.hero h1 .bob{position:relative}   /* the headline floats (machine.js) */
 .hero p{font-size:19px;line-height:1.55;max-width:31em}
 .hero .wrap>div>p{margin-bottom:24px}.hero .wrap>div>.next{font-size:16px;color:var(--muted);margin:16px 0 0}
 .sheet{position:relative;display:flex;flex-direction:column;min-height:510px;padding:22px 24px 24px;border:var(--d) solid var(--edge);clip-path:var(--cut);background:var(--card);font-size:16px;line-height:1.4}
@@ -282,10 +286,10 @@ button.node:hover{border-color:var(--brick)}button.node:active{border-bottom-wid
 .foot{position:relative;background:var(--sand);padding-block:36px 96px;margin-top:96px}
 .foot .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr) minmax(0,5fr);gap:26px 48px}
 .foot ul{list-style:none;margin:0;padding:0;columns:2}
-.foot li a{white-space:nowrap;display:inline-flex;min-height:38px;align-items:center;font-weight:600;font-size:16px}
+.foot li :is(a,button){white-space:nowrap;display:inline-flex;min-height:38px;align-items:center;font-weight:600;font-size:16px;line-height:inherit;padding:0}
 .foot p{font-size:15px;color:var(--muted);max-width:38em;margin-bottom:.8em}
 .running .foot{display:none}
-@media(max-width:860px){.foot .wrap{grid-template-columns:minmax(0,1fr)}.foot li a{min-height:44px}}
+@media(max-width:860px){.foot .wrap{grid-template-columns:minmax(0,1fr)}.foot li :is(a,button){min-height:44px}}
 @media(max-width:640px){.foot{margin-top:72px}}
 body:not(.running) main{min-height:calc(100svh - 64px)}   /* so the footer waits below the page while it loads, and under a short page it stays at the bottom */
 
@@ -353,7 +357,7 @@ ol.drills details[open]{display:block;margin:.2em 0 .5em;padding:8px 14px;backgr
 .opts{display:grid;gap:9px}
 .opt{border:var(--d) solid var(--line);clip-path:var(--cut);background:var(--card);text-align:left;padding:10px 15px;min-height:50px;line-height:1.45;width:100%}
 button.opt:not(:disabled):hover{border-color:var(--rim)}
-.opt:disabled{cursor:default;color:inherit;opacity:1}
+.opt:disabled{cursor:var(--cur-arrow);color:inherit;opacity:1}
 .opt.right{border-color:var(--green);background:var(--sage)}
 .opt.wrong{border-color:var(--red);background:var(--blush)}
 .opt .v{display:block;font-weight:650;font-size:15px;margin-top:3px}
@@ -762,12 +766,12 @@ form.say,.cms+.say,.hole .say{display:grid;gap:12px;margin:0 0 24px}form.say>*{m
 .hole:not(:empty){padding:6px 0 8px 18px;border-left:3px solid var(--line)}.hole .say{margin:0}.hole .tellme{margin:0}
 .fresh>.cm{animation:lit 2.4s ease-out}@keyframes lit{from{background:var(--blush)}to{background:transparent}}
 .stars{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.stars legend{font-size:16px;font-weight:600;padding:0;margin-bottom:7px}
-.stars label{position:relative;display:inline-flex}.stars input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.stars span{border:var(--d) solid var(--rim);clip-path:var(--cut);background:var(--card);padding:8px 13px;font-size:15.5px;line-height:1.3}
+.stars label{position:relative;display:inline-flex}.stars input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:var(--cur-hand)}.stars span{border:var(--d) solid var(--rim);clip-path:var(--cut);background:var(--card);padding:8px 13px;font-size:15.5px;line-height:1.3}
 .stars label:hover span{border-color:var(--ink)}.stars input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.stars input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px;clip-path:none}
 @media(max-width:900px){.two2{grid-template-columns:minmax(0,1fr)}.two2 .new{border-top:3px solid var(--line);padding-top:24px}}
 @media(max-width:640px){.stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}.stars span{width:100%;text-align:center}.tabs a{font-size:15px;padding:3px 4px 0}}
 @media(max-width:374px){.tabs a{font-size:14px;padding:3px 3px 0}}   /* five words in 300 pixels */
-@media(max-width:345px){.tabs a{padding:3px 2px 0}.foot li a{white-space:normal}.seg button{padding-inline:10px}.seg.col button{font-size:14px}}
+@media(max-width:345px){.tabs a{padding:3px 2px 0}.foot li :is(a,button){white-space:normal}.seg button{padding-inline:10px}.seg.col button{font-size:14px}}
 
 /* ---------- counting visits, and what is kept (stats.js) */
 .counts{background:var(--sand)}.counts>div{max-width:1272px;margin:0 auto;padding:12px max(16px,3vw);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;font-size:15.5px;line-height:1.5}

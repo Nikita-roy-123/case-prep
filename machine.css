@@ -11,15 +11,31 @@
 /* ---------- the console: a cream case with a screen at one end and a dial at the other */
 ck-machine{display:block}
 .ed-console{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);border:var(--d) solid var(--edge);border-bottom-width:9px;clip-path:var(--cut);background:var(--card)}
-.ed-screen{position:relative;align-self:center;width:max-content;margin:26px 6px 26px 26px;padding:12px;background:var(--bezel);clip-path:var(--cut)}
-.ed-screen canvas{width:calc(144px*var(--z,3));height:calc(168px*var(--z,3));color:var(--sky)}
-.ed-screen::after{content:"";position:absolute;inset:0;background:var(--dusk);pointer-events:none}   /* at night the screen is turned down a little */
+.ed-screen{--pad:12px;position:relative;align-self:center;width:max-content;margin:26px 6px 26px 26px;padding:var(--pad);background:var(--bezel);clip-path:var(--cut)}
+.ed-screen canvas{width:calc(var(--dots,144)*1px*var(--z,3));height:calc(var(--rows,168)*1px*var(--z,3));color:var(--sky)}
+[data-scene=lift]{--dots:150;--rows:176}
+/* the names of the floors, over the sky beside the building. Yours has a red sign, and the one that the dial points at a dark one. A room is 18 dots high, and every 20 dots there's another */
+.ed-names{list-style:none;position:absolute;z-index:1;left:calc(var(--pad) + 111px*var(--z,3));top:calc(var(--pad) + 30px*var(--z,3));margin:0;padding:0}
+.ed-names li{height:calc(20px*var(--z,3));padding-bottom:calc(1px*var(--z,3));display:flex;align-items:center}
+.ed-names [data-at]{position:relative;display:block;padding:0;border:0;background:none;color:var(--ink);text-align:left;white-space:nowrap}
+.ed-names button::after{content:"";position:absolute;inset:-9px 0}
+.ed-names span{display:block;padding:calc(1.5px*var(--z,3)) calc(2px*var(--z,3)) calc(2px*var(--z,3));background:var(--sg,none);clip-path:var(--cut)}
+.ed-names b{display:block;font:400 calc(9.3333px*var(--z,3))/.8 var(--h)}
+.ed-names small{display:none;margin-top:calc(1.5px*var(--z,3));font:600 clamp(10px,6.5px*var(--z,3),15.2px)/1 var(--b)}
+.ed-names .open{color:var(--muted)}
+.ed-names button:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.12em}
+.ed-names [aria-pressed=true]{--sg:var(--ink);color:var(--card)}
+.ed-names .here{--sg:var(--brick);color:var(--onbrick)}.ed-names .here small{display:block}
+.ed-names :is(.here,[aria-pressed=true])::before{content:"";position:absolute;right:100%;top:calc(50% - 3.5px*var(--z,3));width:calc(4px*var(--z,3));height:calc(7px*var(--z,3));background:var(--sg);clip-path:polygon(0 42.86%,25% 42.86%,25% 28.57%,50% 28.57%,50% 14.29%,75% 14.29%,75% 0,100% 0,100% 100%,75% 100%,75% 85.71%,50% 85.71%,50% 71.43%,25% 71.43%,25% 57.14%,0 57.14%)}
+@media(prefers-reduced-motion:no-preference){.ed-names .new{animation:ck-here .3s cubic-bezier(.22,1,.36,1);transform-origin:0 50%}@keyframes ck-here{from{transform:scale(.7);opacity:0}}}
+.ed-screen::after{content:"";position:absolute;inset:0;background:var(--dusk);pointer-events:none}   /* at night the screen is turned down a little, but not the names on it */
 .ed-side{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;justify-items:center;padding:32px 28px 40px 24px;width:272px}
 .ed-name{justify-self:start;font:400 46.67px/.85 var(--h)}
-.ed-text{justify-self:start;font-size:16px;line-height:1.5;min-height:9em}
+.ed-text{justify-self:start;font-size:16px;line-height:1.5}
+:is(div.ed-text,.howto){display:grid;grid-template-columns:minmax(0,1fr)}:is(.ed-text,.howto)>*{grid-area:1/1}:is(.ed-text,.howto)>[aria-hidden]{visibility:hidden}
 .ed-vents{width:100%;height:100%;max-height:75px;align-self:center;background:repeating-linear-gradient(var(--line) 0 3px,transparent 3px 12px)}
-.ed-dial{--size:var(--dial,140px);position:relative;width:var(--size);height:var(--size);margin-top:20px;border-radius:50%;background:var(--bezel);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.ed-dial:active{cursor:grabbing}
+.ed-dial{--size:var(--dial,140px);position:relative;width:var(--size);height:var(--size);margin-top:20px;border-radius:50%;background:var(--bezel);touch-action:none;cursor:var(--cur-open);user-select:none;-webkit-user-select:none}
+.ed-dial:active{cursor:var(--cur-fist)}
 .ed-dial::before{content:"";position:absolute;inset:-17px;border-radius:50%;background:repeating-conic-gradient(from -136.5deg,var(--rim) 0 3deg,transparent 3deg var(--step1,45deg));clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,50% 50%,38% 100%,0 100%);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 0);mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 0)}
 .ed-dial i{position:absolute;inset:9px;border-radius:50%;background:var(--brick);transform:rotate(var(--turn,0deg))}
 .ed-dial i::before{content:"";position:absolute;left:calc(50% - 5px);top:9px;width:10px;height:32%;background:var(--onbrick)}
@@ -30,7 +46,7 @@ ck-machine{display:block}
 /* ---------- a stage: words on the left, the console on the right, and the city behind it */
 .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 56px;align-items:center;padding-block:52px 0;position:relative;z-index:1}
 .stage>div:first-child{display:grid;gap:22px;justify-items:start;padding-bottom:110px}
-.stage h2{font-size:56px}
+.stage h2{font-size:56px}.stage .ed-name{font-size:37.33px}
 .stage .lede{max-width:27em;font-size:19px;line-height:1.55}
 .stage .small{color:var(--muted);max-width:28em}
 .stage .ed-console{margin-bottom:-30px}
@@ -114,7 +130,7 @@ ck-machine{display:block}
 .rest{list-style:none;margin:0;padding:14px 0 0;display:grid;gap:6px;font-size:16px;border-top:3px solid var(--line)}
 
 /* ---------- match by match: a square is a point, five in a row */
-.mchart{--sq:8px;display:grid;gap:16px}
+.mchart{--sq:10px;display:grid;gap:16px}
 .mkey{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:0;padding:0;font-size:15.5px;font-weight:600}
 .mkey i{margin-right:8px}.k-beat{height:3px!important;vertical-align:4px;background:var(--ink)!important}
 .mchart .scroll{border:var(--d) solid var(--line);clip-path:var(--cut);padding:0 16px 10px;background:var(--card);scrollbar-color:var(--edge) transparent}
@@ -125,7 +141,7 @@ ck-machine{display:block}
 .mcols .ax{padding:26px 0 8px;width:44px;position:sticky;left:-16px;margin-left:-16px;padding-left:16px;background:var(--card);z-index:1;box-sizing:content-box}
 .mcols .ax .t{background:none}
 .mcols .ax s{position:absolute;left:0;bottom:calc(var(--at)/5*var(--sq));transform:translateY(50%);text-decoration:none;font-size:14.5px;line-height:1;color:var(--muted)}
-.mcols .bar{--s:var(--sqn,8);position:absolute;bottom:0;left:calc(50% - 2.5*var(--sq))}
+.mcols .bar{--s:10;position:absolute;bottom:0;left:calc(50% - 2.5*var(--sq))}
 .mcols u{position:absolute;left:10px;right:10px;height:3px;bottom:calc(var(--at)/5*var(--sq) - 2px);background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .mcols .t b{position:absolute;left:0;right:0;bottom:calc(var(--at)/5*var(--sq) + 4px);font:400 28px/.85 var(--h);text-align:center;padding-bottom:3px}
 .mcols button:hover{background:var(--bg)}.mcols button[aria-pressed=true]{background:var(--blush)}.mcols button[aria-pressed=true] .t{background:none}.mcols button[aria-pressed=true] u{box-shadow:0 0 0 2px var(--blush)}
@@ -168,14 +184,14 @@ ck-machine{display:block}
 /* ---------- the console before a match */
 #match{margin:8px 0 64px}
 .ed-console.poster{grid-template-columns:auto minmax(0,1fr) 272px;align-items:stretch}.ed-left{display:grid;align-content:start;width:min-content}.poster .up{margin:-2px 8px 34px 28px;font-size:16px;line-height:1.5}
-.poster .ed-side{grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-inline:0 28px;width:auto}.poster .ed-side .ed-text{min-height:3em}
+.poster .ed-side{grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-inline:0 28px;width:auto}
 .poster .ed-dial{align-self:end;margin-bottom:26px}
 .ed-mid{display:grid;gap:14px;align-content:start;padding:32px 32px 36px 26px}
 .towin{font:400 37.33px/.85 var(--h);display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}
 .towin b{font-size:112px;font-weight:400;line-height:.66;color:var(--red)}
 .ed-mid h2{font-size:37.33px;margin-top:8px}
 .ed-mid p{font-size:16px;line-height:1.5}.ed-mid .towin{font-size:37.33px;line-height:.85}
-.howto{display:grid;gap:12px;min-height:190px;align-content:start}
+.howto{min-height:190px;align-content:start}.howto>*{display:grid;gap:12px;align-content:start}
 .aims{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .aims li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
 .aims .ed-pic{--s:4}
@@ -184,7 +200,7 @@ ck-machine{display:block}
 
 /* ---------- what a session earned: on its scorecard and at the end of an interview */
 .vs1{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px 24px;align-items:center;margin:0 0 20px;padding:20px 26px 20px 20px;border:var(--d) solid var(--line);clip-path:var(--cut);background:var(--card)}
-.vs1 .tw{background:var(--sand);clip-path:var(--cut);padding:10px 12px 0;display:flex;gap:9px;align-items:flex-end;min-height:96px}.vs1 .bar{--s:4}
+.vs1 .tw{background:var(--sand);clip-path:var(--cut);padding:10px 12px 0;display:flex;gap:9px;align-items:flex-end;min-height:96px}.vs1 .bar{--s:5}
 .vs1 .pt{font:400 93.33px/.62 var(--h);color:var(--red);display:grid;gap:12px}.vs1 .pt small{font:600 15.5px/1 var(--b);color:var(--ink)}
 .vs1>div{display:grid;gap:9px}.vs1 .vd{font-size:46.67px;line-height:.85;margin:0;text-wrap:balance}
 :is(.ed,.vs1) .link{min-height:0;padding:0}.vs1 p{margin:0}
@@ -192,14 +208,24 @@ ck-machine{display:block}
 .gain li{display:flex;gap:14px;align-items:center}
 .gain b{display:block;font:400 28px/.9 var(--h)}.gain small{display:block;font-size:15px;margin-top:3px;color:var(--muted)}
 .over2 .vs1{grid-template-columns:auto minmax(0,1fr);padding:14px 18px 16px;gap:12px 16px;margin-block:4px 16px;font-size:16px}
-.over2 .vs1 .tw{min-height:0;height:76px;overflow:hidden}.over2 .vs1 .bar{--s:2}.over2 .vs1 .pt{font-size:74.67px;gap:9px}.over2 .vs1 p{margin:0;max-width:none}.over2 .vs1>div{grid-column:1/-1}.over2 .vs1 .vd{font-size:37.33px}
+.over2 .vs1 .tw{min-height:0;height:76px;overflow:hidden}.over2 .vs1 .bar{--s:3}.over2 .vs1 .pt{font-size:74.67px;gap:9px}.over2 .vs1 p{margin:0;max-width:none}.over2 .vs1>div{grid-column:1/-1}.over2 .vs1 .vd{font-size:37.33px}
 .over2 .gain{padding-top:12px;gap:10px 22px}.over2 .gain .ed-pic{--s:2}
+
+/* ---------- a step up, at the end of its scorecard */
+.promo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px 40px;align-items:center;margin:40px 0 28px}
+.promo .ed-screen{--z:2;margin:0}
+.promo>div{display:grid;gap:14px;justify-items:start}.promo :is(h2,p){margin:0}.promo p{max-width:34em}
+.promo h2{font-size:56px;text-wrap:balance}.promo .hurra{font:400 37.33px/.85 var(--h);color:var(--red)}.promo .btn{margin-top:8px}
+@media(max-width:959px){.promo{gap:24px 32px}.promo h2{font-size:46.67px}}
+@media(max-width:719px){.promo{grid-template-columns:minmax(0,1fr)}.promo .ed-screen{margin-inline:auto}}
+@media(max-width:389px){.promo .ed-screen{--z:1.75}}
+@media(max-width:352px){.promo .ed-screen{--z:1.5}}
 
 /* ---------- the maths sprint: a race up ten steps */
 .race .ed-screen canvas{width:calc(144px*var(--z,4));height:calc(64px*var(--z,4))}
 .race .ed-side{width:auto;justify-items:start;grid-template-rows:auto auto 1fr;gap:16px;padding:34px 30px 34px 24px}
 .race .clock{font:400 112px/.6 var(--h);margin:8px 0 6px;padding:0}
-.race .ed-text{min-height:0;max-width:26em}
+.race .ed-text{max-width:26em}
 .sprint .qbox{margin:0}
 .sprint .fbk{display:grid;gap:18px;justify-items:start}
 .sprint .qbox :is(.ok,.no){font:400 37.33px/.9 var(--h);display:block;margin-bottom:10px}
@@ -232,17 +258,17 @@ ck-machine{display:block}
 .stage h2,.live h2{font-size:46.67px}.stage .lede{font-size:17.5px}.bytopic :is(th,td):is(:nth-child(2),:nth-child(4)){display:none}.bytopic :is(th,td){padding-right:8px!important}.bytopic td:last-child{padding-right:4px;text-align:right}.bytopic .btn{padding-inline:9px}
 .ed .headrow .seg{flex:0 1 auto}.pick .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 .pair small i{display:block}.pair small i+i::before{content:none}
-.ed-console,.ed-console.poster{grid-template-columns:minmax(0,1fr);justify-items:center}.ed-screen{margin:18px 0 0;padding:10px}
+.ed-console,.ed-console.poster{grid-template-columns:minmax(0,1fr);justify-items:center}.ed-screen{--pad:10px;margin:18px 0 0}
 .ed-side,.poster .ed-side{width:100%!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;justify-items:start;gap:12px 18px;padding:22px 18px 28px}.ed-name{grid-column:1/-1}
-.ed-side .ed-vents{display:none}.ed-side .ed-dial,.poster .ed-dial{--dial:108px;grid-column:2;grid-row:2;margin:18px 18px 16px 0;align-self:start}.ed-text{min-height:7em;font-size:15.5px}.poster .ed-side .ed-text{min-height:0}
+.ed-side .ed-vents{display:none}.ed-side .ed-dial,.poster .ed-dial{--dial:108px;grid-column:2;grid-row:2;margin:18px 18px 16px 0;align-self:start}.ed-text{font-size:15.5px}.howto>[aria-hidden]{display:none}
 .poster .ed-side{padding-bottom:22px}.poster .seg.col{grid-column:1/-1;grid-template-columns:repeat(4,auto)}.poster .seg.col button{padding-inline:4px}
-.poster .ed-mid{padding:0 18px 20px}.ed-left{width:auto}.ed-left .ed-screen{justify-self:center}.poster .up{margin:20px 18px 0}.poster .go{position:sticky;bottom:0;z-index:2;margin-inline:-18px;padding:8px 18px;background:var(--card)}.poster .go .ghost{display:none}.poster .go .btn{flex:1}.ed-mid .towin b{font-size:93.33px}
+.poster .ed-mid{padding:0 18px 20px}.ed-left{width:auto}.ed-left .ed-screen{justify-self:center}.poster .up{margin:20px 18px 0}.poster .go{position:sticky;bottom:0;z-index:2;margin-inline:-18px;padding:8px 18px;background:var(--card)}.poster .go .ghost{display:none}body:has(.view:not(.hide) .poster .go) .askbtn{bottom:80px}.poster .go .btn{flex:1}.ed-mid .towin b{font-size:93.33px}
 .ed-panel,.pickm{padding:20px 16px 22px}.ed-panel.tight{padding:6px 14px 10px}.pgs{padding-block:44px 56px;gap:22px}
 .vd{font-size:56px}.pair{gap:14px 18px}.pair .pt{font-size:74.67px}.pair .wh{font-size:15px}
 .sums{font-size:15px}.sums :is(th,td){padding-right:8px}.sums small{font-size:14px}.sums tbody th{white-space:normal}.sums i{display:block;margin:0 0 5px}
 .skills{gap:14px}.skills li{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px}.skills .bs{grid-column:1/-1;grid-row:2}
 .stand{grid-template-columns:minmax(0,1fr);gap:18px}.stand .ed-pic{--s:4}
-.mchart{--sq:6px}.mcols .bar{--s:6}.mcols button,.mcols .slot{width:62px}
+.mchart{--sq:8px}.mcols .bar{--s:8}.mcols button,.mcols .slot{width:62px}
 .vs1{grid-template-columns:auto minmax(0,1fr);padding:16px}.vs1>div{grid-column:1/-1}.over2 .vs1 .pt{font-size:60px}
 .race .ed-side{width:100%;padding:18px 18px 24px}.ed-screen,.race .ed-screen{--z:2}
 .live{padding:20px 16px 22px}.chatpic{padding:14px 12px}.chatpic p{gap:10px}.chatpic .ed-pic{--s:2}
@@ -261,12 +287,22 @@ table.vst tbody td:is(.hc,.s10){border:0;padding:6px 10px 8px;min-height:54px;fo
 .vst td:is(.s10,.hc)::before{content:attr(data-l);display:block;font-size:min(14px,3.7vw);font-weight:400}
 .vst td.hc small{display:inline;margin-left:6px}}
 @media(max-width:480px){.cards{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(max-width:430px){.stage .ed-name{grid-column:1;align-self:center}.stage .ed-dial{grid-row:1}.stage .ed-text{grid-column:1/-1}}
+@media(max-width:359px){.stage .ed-screen{--z:1.75}}
 @media(max-width:351px){.ed-screen,.race .ed-screen{--z:1.75}.pair .pt{font-size:60px}
 .sums,.sums :is(thead,tbody){display:block}.sums tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 40px}.sums thead th:first-child{display:none}.sums tbody th{grid-column:1/-1;padding-bottom:0}.sums td{border-top:0;padding-top:6px}.sums i{display:inline-block;margin:0 8px 0 0}}
 /* narrower than a phone, such as a window beside another one */
-@media(max-width:319px){.ed-screen,.race .ed-screen{--z:1.5}.ed-panel .ed-screen{--z:1.25}
-.stage .ed-side,.poster .ed-side{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.stage .ed-text{min-height:0}
+@media(max-width:319px){:is(.stage,.race) .ed-screen,.ed-screen{--z:1.5}.ed-panel .ed-screen{--z:1.25}.promo .ed-screen{display:none}
+.stage .ed-side,.poster .ed-side{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
 .stage .ed-dial,.poster .ed-dial{grid-column:1;grid-row:auto;justify-self:center;margin:18px 0 16px}.poster .seg.col{grid-template-columns:repeat(2,auto)}}
+@media(max-width:279px){.stage .ed-screen{--z:1.3}.stage .ed-names .here{margin-left:-8px}}
+
+/* ---------- the small motions: a picture holds eight frames side by side, and shows the first. All eight run while you point at the picture or at what it
+   belongs to, and three times at the top of a page and for a new badge. Those that take turns are in machine.js */
+.ed-pic.moves{aspect-ratio:1;object-fit:cover;object-position:0 0}
+:is(.ph,.gain) .moves{animation:ck-run var(--t,1.4s) steps(8,jump-none) .6s 3}
+.moves:hover,:is(a,button,.ed-exhibit):hover .moves,:is(a,button):focus-visible .moves{animation:ck-run var(--t,1.4s) steps(8,jump-none) infinite}
+@keyframes ck-run{to{object-position:100% 0}}
 
 /* ---------- the two effects from React Bits (fx.js) */
 .fx-wait{visibility:hidden}

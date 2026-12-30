@@ -493,11 +493,12 @@ In a written case you rate your own answers against a strong one, so be honest w
 >: What interviewers look for, Points, Quit and score
 @: #progress
 
-# Points | how do points work, how are points calculated, what are points, points and matches, speed points, more points, get more points, earn points, why did i lose the match, why did i lose, why are my points so low, does time count, does speed count, does the time matter, how much does time count, does the level count, does a harder case earn more
+# Points | how do points work, how are points calculated, what are points, points and matches, speed points, more points, get more points, earn points, why did i lose the match, why did i lose, why are my points so low, does time count, does speed count, does the time matter, how much does time count, does the level count, does a harder case earn more, what is the maximum, what is the highest number of points, most points, how many points can i get, maximum points, out of how many points
 Every session earns points and plays against your last one of the same kind.
-h: Good answers count most: your score out of 10, times 10
+h: The most you can earn is 100, with perfect answers in a challenging case and time to spare
+h: Good answers count most: your score out of 10, times 6
 h: A moderate case adds a quarter of that, a challenging one half
-h: Time you saved adds up to 15, but only from a score of 6 on, so rushing never pays
+h: Time you saved adds up to 10, but only from a score of 6 on, so rushing never pays
 >: The next match, Your position, Scorecard
 @: #progress
 
@@ -512,7 +513,7 @@ h: The goal stays next to the clock or in the first lines of the interview
 
 # Your position | my position, the positions, positions here, position on the road, my level, my rank, level up, how do i level up, next level, move up, how do i move up, how do i reach the next level, how do i reach the next position, how do i get to the next position, roadmap here, roadmap on the home page, the road, the road on the home page, applicant to partner, from applicant to partner, how many points do i need, how many points do i need for the next level, points for the next level, points for associate, points for manager, points for partner, get promoted here, how do i get promoted here, how do i become a partner here, what are the levels, what are the positions, do i lose my position, can i lose my position, can i go down
 Your cases take you along a road of seven positions, from Applicant to Partner. What counts is the average of your last three cases, written or live.
-h: Intern from 40 points, Analyst from 60, Associate from 80, Manager from 100, Principal from 120, Partner from 140
+h: Intern from 25 points, Analyst from 40, Associate from 50, Manager from 60, Principal from 70, Partner from 80
 h: A case can take you one step up, and you never step down
 h: Harder cases earn more, so they take you further
 >: Points, The next match, Badges

@@ -130,7 +130,7 @@ function home() {
   if (!hero) hero = {};
   const next = nextTask(), started = next && (next.d > 0 || dayTasks(0).some(t => t.done));
   $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div>
-    <h1><span>Beat your past self.</span> <span>Then beat the case.</span></h1>
+    <h1><span class="bob">Beat your past self.</span> <span class="bob">Then beat the case.</span></h1>
     <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
@@ -252,7 +252,7 @@ function say(html) {
 function follow(at) {
   const c = $('#pchat'), e = at != null && !P.hand && $(`[data-at="${at}"]`, c); if (!e) return;
   const x = e.nextElementSibling, end = x?.matches('.exhibit') ? x : e, top = e.offsetTop - c.offsetTop;
-  if (top < c.scrollTop || end.offsetTop + end.offsetHeight - c.offsetTop > c.scrollTop + c.clientHeight) c.scrollTo({ top: top - 14, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (top < c.scrollTop || end.offsetTop + end.offsetHeight - c.offsetTop > c.scrollTop + c.clientHeight) c.scrollTo({ top: top - 14, behavior: M.still() ? 'auto' : 'smooth' });
 }
 function turnHtml(turn, cue, strong) {
   const ch = cue[2];
@@ -718,7 +718,7 @@ function finder() {
   const sel = (id, label, any, opts, v) => `<label>${label}<select id="${id}" data-f="${id.slice(2)}"><option value="">${any}</option>${opts.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   $('#finder').innerHTML = `${M.head('finder', `${crumb('#casebooks', 'Casebooks')}<h1>Case finder</h1><p class="lead" style="max-width:44em">${CASES.length} cases in 12 Indian casebooks: what each one is about, who asked it, and the page it’s on. Open the book, or ask a partner to run it for you.</p>`)}
   <div class="filters" id="find-f">${sel('f-type', 'Type', 'Any type', CASE_TOPICS.map(t => [t, TOPIC[t].name]), F.type)}${sel('f-level', 'Level', 'Any level', Object.entries(LEVEL), F.level)}${sel('f-sector', 'Sector', 'Any sector', Object.entries(SECTOR), F.sector)}${sel('f-firm', 'Firm', 'Any or not named', [['*', 'Any named firm'], ...firms.map(([n, k]) => [n, `${n} (${k})`])], F.firm)}${sel('f-book', 'Casebook', 'All 12', Object.entries(BOOKS).map(([k, b]) => [k, b.s]), F.book)}<label>Search<input type="search" id="f-q" value="${esc(F.q)}" placeholder="airline, coffee, bank…"></label></div>
-  <div class="row" style="margin:4px 0 18px"><button class="btn primary" type="button" data-act="find-pick">Pick one for me</button><label class="row" style="gap:8px;min-height:44px;cursor:pointer"><input type="checkbox" id="f-hide"${F.hide ? ' checked' : ''}>Hide the ones I’ve done</label><button class="link" type="button" data-act="find-clear">Clear the filters</button></div>
+  <div class="row" style="margin:4px 0 18px"><button class="btn primary" type="button" data-act="find-pick">Pick one for me</button><label class="row" style="gap:8px;min-height:44px;cursor:var(--cur-hand)"><input type="checkbox" id="f-hide"${F.hide ? ' checked' : ''}>Hide the ones I’ve done</label><button class="link" type="button" data-act="find-clear">Clear the filters</button></div>
   <div id="find-out"></div>`;
   F.n = 40; F.pick = null; finderList();
 }

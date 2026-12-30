@@ -1,6 +1,6 @@
 // Two effects from React Bits (https://reactbits.dev), written again for a page without React. Split Text brings a headline in letter by letter,
-// and Count Up lets a number count up to itself. If you’ve asked your device for less motion, both show the end at once, and a screen reader
-// only ever gets the finished text.
+// and Count Up lets a number count up to itself. If you’ve asked your device for less motion, or paused it here, both show the end at once, and a
+// screen reader only ever gets the finished text.
 //
 //   window.CK_FX.split(element)      once, when a headline first appears
 //   <ck-count data-key="a">109</ck-count>      counts up when it comes into sight, once for each key
@@ -19,7 +19,7 @@
 // SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 window.CK_FX = (() => {
 'use strict';
-const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const { still } = window.CK_MACHINE;
 
 /* ------------------------------------------------------------------ Split Text */
 // Words stay whole, so that the lines break where they always do. When the last letter has landed, the plain headline is back.

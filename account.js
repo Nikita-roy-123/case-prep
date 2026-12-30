@@ -118,11 +118,13 @@ const TROUBLE = {
   'invalid-credential': 'That email and password don’t match. Check both, or create an account if you’re new. If you used Google last time, choose Google.', 'email-already-in-use': 'There’s already an account with this email, so sign in instead. If you used Google last time, choose Google.',
   'weak-password': 'Choose a password with at least 8 characters.', 'invalid-email': 'That doesn’t look like an email address.', 'too-many-requests': 'Too many tries. Wait a few minutes, or reset your password.',
   'popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.', 'popup-closed-by-user': 'The Google window was closed before you were signed in.', 'network-request-failed': 'There’s no connection. Check your internet, then try again.',
-  'unauthorized-domain': 'Google sign-in isn’t switched on for this address yet. Use your email and a password.', 'operation-not-allowed': 'This way of signing in isn’t switched on yet. Try the other one.', 'user-disabled': 'This account has been switched off.', 'user-mismatch': 'That’s a different account. Choose the one you’re signed in with here.'
+  'unauthorized-domain': 'Google sign-in isn’t switched on for this address yet. Use your email and a password.', 'operation-not-allowed': 'Google sign-in isn’t switched on yet. Use your email and a password.', 'user-disabled': 'This account has been switched off.', 'user-mismatch': 'That’s a different account. Choose the one you’re signed in with here.'
 };
 for (const [a, b] of [['wrong-password', 'invalid-credential'], ['user-not-found', 'invalid-credential'], ['missing-email', 'invalid-email'], ['password-does-not-meet-requirements', 'weak-password'], ['cancelled-popup-request', 'popup-closed-by-user'], ['user-cancelled', 'popup-closed-by-user'], ['admin-restricted-operation', 'operation-not-allowed']]) TROUBLE[a] = TROUBLE[b];
-function trouble(e) {
-  const c = String(e?.code || '').replace(/^auth\//, ''); if (TROUBLE[c]) return TROUBLE[c];
+// mail: they came with an email and a password. The project can have that switched off, and then only Google lets people in.
+function trouble(e, mail) {
+  const c = String(e?.code || '').replace(/^auth\//, ''); if (mail && /^(?:operation-not-allowed|admin-restricted-operation)$/.test(c)) return `Signing in with an email isn’t switched on yet. ${boxed ? 'Open this page in Chrome or Safari, and continue with Google there.' : 'Use “Continue with Google” at the top instead.'}`;
+  if (TROUBLE[c]) return TROUBLE[c];
   if (/api-key|configuration-not-found/.test(c)) return 'Sign-in isn’t set up properly on this site yet. What you do here is still saved in this browser.';
   if (!c || c === 'unavailable') return navigator.onLine === false ? TROUBLE['network-request-failed'] : 'The sign-in service didn’t load. Check your connection, and any blocker in your browser, then try again.';
   return 'That didn’t work. Try again in a moment.';
@@ -206,11 +208,11 @@ async function withMail() {
     const f = await load(), { user } = await (make ? f.b.createUserWithEmailAndPassword : f.b.signInWithEmailAndPassword)(f.auth, mail, pass);
     if (make && A.name) await f.b.updateProfile(user, { displayName: A.name }).catch(() => { /* the name is only for the header */ });
     api.count(make ? 'sign_up' : 'login', { method: 'password' }); entered(user);
-  } catch (e) { tell(trouble(e)); }
+  } catch (e) { tell(trouble(e, true)); }
 }
 async function forgot() {
   const mail = me?.mail || $('#acct-mail').value.trim(); if (!ADDR.test(mail)) { tell('Write your email first, then choose this again.'); $('#acct-mail').focus(); return; }
-  try { const f = await load(); await f.b.sendPasswordResetEmail(f.auth, mail); tell(me ? `A link to change your password is on its way to ${mail}. Look in your spam folder too.` : `If there’s an account for ${mail}, a link to set a new password is on its way. Look in your spam folder too.`, true); } catch (e) { tell(trouble(e)); }
+  try { const f = await load(); await f.b.sendPasswordResetEmail(f.auth, mail); tell(me ? `A link to change your password is on its way to ${mail}. Look in your spam folder too.` : `If there’s an account for ${mail}, a link to set a new password is on its way. Look in your spam folder too.`, true); } catch (e) { tell(trouble(e, true)); }
 }
 function gone() { api.forget(me.id); LS.del('ck.me'); history.replaceState(null, '', '#home'); location.reload(); }
 async function leave() {
@@ -246,7 +248,7 @@ async function proved(form) {
   if (me.via === 'password' && !$('#acct-again').value) { note('Enter your password.'); return; }
   b.disabled = true; b.textContent = 'One moment…'; $('#acct-again-msg').textContent = '';
   try { await DO[form.dataset.do](await load()); }
-  catch (e) { note(/invalid-credential|wrong-password/.test(e?.code) ? 'That’s not your password.' : e?.code === 'ck/signed-out' ? 'You’ve been signed out. Sign in again first.' : trouble(e)); }
+  catch (e) { note(/invalid-credential|wrong-password/.test(e?.code) ? 'That’s not your password.' : e?.code === 'ck/signed-out' ? 'You’ve been signed out. Sign in again first.' : trouble(e, me.via === 'password')); }
 }
 document.addEventListener('submit', e => {
   if (e.target.id === 'acct-form') { e.preventDefault(); if (!A.busy) withMail(); }

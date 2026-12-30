@@ -4,7 +4,7 @@
 // follows from the sessions. The pictures and the console come from machine.js.
 window.CK_VERSUS = api => {
 const M = window.CK_MACHINE;
-const { $, esc, SKILLS, MOCKS, S, Store, avg, clamp, fmt1, plural, mmss, durLabel, dayKey, dayLabel, completed } = api;
+const { $, esc, LS, SKILLS, MOCKS, S, Store, avg, clamp, fmt1, plural, mmss, durLabel, dayKey, dayLabel, completed } = api;
 
 const KIND = { live: ['Live interviews', 'live interview'], play: ['Written cases', 'written case'], sprint: ['Maths sprints', 'maths sprint'], quiz: ['Spoken quizzes', 'spoken quiz'] };
 const kindOf = s => s.mode === 'drill' ? (s.caseId === 'maths' ? 'sprint' : 'quiz') : s.mode === 'play' ? 'play' : 'live', many = k => KIND[k][0].toLowerCase();
@@ -18,18 +18,23 @@ const aCase = d => (d === 'Easy' ? 'an ' : 'a ') + d.toLowerCase(), clock = s =>
 const RES = { won: 'Won', lost: 'Lost', draw: 'Draw', first: 'First' };
 
 /* ------------------------------------------------------------------ points */
-// Good answers count most: your score out of 10, times 10. A harder case adds a share of that. Time to spare adds up to 15 points,
-// but only from a score of 6 on, so rushing through a case never pays.
-const HARD = { Easy: 0, Moderate: .25, Challenging: .5 }, GOOD = 6, MOST = 15, SPRINT = 300;
+// No session earns more than 100. In a case, 60 of them are for your answers: your score out of 10, times 6. Up to 30 are for a harder case, as a
+// share of what your answers earned. The last 10 are for time to spare, but only from a score of 6 on, so rushing through a case never pays.
+// A maths sprint has 70 for right answers and 30 for speed, a point for every 8 seconds under 5 minutes. A spoken quiz is all answers.
+const FULL = 100, EACH = 6, HARD = { Easy: 0, Moderate: .25, Challenging: .5 }, GOOD = 6, MOST = 10, SPRINT = { sec: 300, each: 7, step: 8, most: 30 };
+// What a score, times 10, is worth at a level, before the time.
+const worth = (x, diff) => { const ans = Math.round(x * EACH / 10); return ans + Math.round(ans * (HARD[diff] || 0)); };
+// What a part of the score costs in points, such as the one that leaving the topic takes off.
+const cost = (v, run) => Math.round(v * (run.mode === 'drill' ? 10 : EACH * (1 + (HARD[run.difficulty] || 0))));
 // The minutes a case should take. A written one has them next to its title.
 const minutesOf = s => (s.mode === 'play' && MOCKS.find(x => x.id === s.caseId)?.minutes) || (s.topic === 'guesstimate' ? 15 : { Easy: 20, Challenging: 30 }[s.difficulty] || 25);
 const used = s => Math.ceil((s.durationSec || 0) / 60);
 // A written case that was stopped earns points for the share of it that was played.
 const partOf = s => s.part?.[1] ? s.part[0] / s.part[1] : 1, share = s => s.part?.[1] ? `${s.part[0]} of ${s.part[1]} answers` : '';
 function pointsOf(s, kind = kindOf(s)) {
-  const ans = Math.round(s.overall * 10 * partOf(s)), sec = s.durationSec || 0, good = r1(s.overall) >= GOOD && sec > 0;
+  const ans = Math.round(Math.min(10, s.overall) * (kind === 'quiz' ? 10 : kind === 'sprint' ? SPRINT.each : EACH) * partOf(s)), sec = s.durationSec || 0, good = r1(s.overall) >= GOOD && sec > 0;
   if (kind === 'quiz') return { ans, hard: 0, fast: 0, all: ans };
-  if (kind === 'sprint') { const fast = good ? Math.max(0, Math.floor((SPRINT - sec) / 5)) : 0; return { ans, hard: 0, fast, all: ans + fast }; }
+  if (kind === 'sprint') { const fast = good ? clamp(Math.floor((SPRINT.sec - sec) / SPRINT.step), 0, SPRINT.most) : 0; return { ans, hard: 0, fast, all: ans + fast }; }
   const mins = minutesOf(s), spare = sec ? mins - used(s) : 0, hard = Math.round(ans * (HARD[s.difficulty] || 0)), fast = good && !s.early ? clamp(spare, 0, MOST) : 0;
   return { ans, hard, fast, all: ans + hard + fast, mins, spare };
 }
@@ -97,7 +102,7 @@ function rounds(m, r) {
 }
 
 /* ------------------------------------------------------------------ where you stand: better, steady or slipping, and why */
-const STEADY = 5;   // points: anything smaller is noise
+const STEADY = 3;   // points: anything smaller is noise
 const byId = id => SKILLS.find(k => k.id === id), skillsOf = list => Object.fromEntries(SKILLS.map(k => [k.id, avg(list.map(m => m.s.scores?.[k.id]))]));
 const toEnd = l => l.filter(m => !m.s.early);
 // Your last few sessions of a kind against the few before them.
@@ -106,7 +111,7 @@ function trend(line) {
   const k = n < 6 ? 2 : 3, now = line.slice(-k), then = line.slice(Math.max(0, n - 2 * k), n - k), a = Math.round(meanOf(now, m => m.all)), b = Math.round(meanOf(then, m => m.all)), d = a - b;
   // Difficulty is a share of the answers, so a better answer also earns more there. Only harder or easier cases count as such: the rest goes to the answers.
   // Stopping early costs the points of the answers that were never given, and the minutes to spare. That isn't a weaker answer or a slower finish.
-  const dif = x => meanOf(now, x) - meanOf(then, x), level = m => HARD[m.s.difficulty] || 0, given = m => m.s.part ? m.s.overall * 10 : m.p.ans, lost = m => m.s.part ? given(m) * (1 + level(m)) - m.p.ans - m.p.hard : 0;
+  const dif = x => meanOf(now, x) - meanOf(then, x), level = m => HARD[m.s.difficulty] || 0, given = m => m.s.part ? m.s.overall * EACH : m.p.ans, lost = m => m.s.part ? given(m) * (1 + level(m)) - m.p.ans - m.p.hard : 0;
   const ends = [now, then].map(toEnd), early = ends[0].length + ends[1].length < 2 * k, pace = dif(m => m.p.fast), quick = !early ? pace : ends[0].length && ends[1].length ? meanOf(ends[0], m => m.p.fast) - meanOf(ends[1], m => m.p.fast) : 0;
   const tough = dif(level) * meanOf([...now, ...then], given), stop = early ? pace - quick - dif(lost) : 0, [ans, hard, fast, cut = 0] = whole([dif(m => m.all) - quick - tough - stop, tough, quick, ...(early ? [stop] : [])], d);
   const same = d <= -STEADY && d - hard - cut > -STEADY && ans > -STEADY;   // the points only fell because the cases were easier or weren't finished: your answers held up
@@ -127,7 +132,7 @@ const whyList = t => t.v === 'early' ? [] : [...PARTS, 'cut'].filter(k => t[k]).
 function advice(t) {
   if (t.v === 'early') return '';
   const drill = t.kind === 'sprint' || t.kind === 'quiz', go = k => `<a href="#lesson-${esc(k.lesson)}">Go over ${esc(k.name.toLowerCase())}</a>`;
-  if (t.kind === 'sprint') return t.v === 'up' ? '' : t.ans < 0 ? 'Take a little longer over each sum. A right answer is worth 10 points, and 10 seconds only 2.' : 'Your answers are fine, so go for speed. Every 5 seconds under 5 minutes add a point.';
+  if (t.kind === 'sprint') return t.v === 'up' ? '' : t.ans < 0 ? `Take a little longer over each sum. A right answer is worth ${SPRINT.each} points, and ${SPRINT.step} seconds only one.` : `Your answers are fine, so go for speed. Every ${SPRINT.step} seconds under 5 minutes add a point.`;
   if (drill) return '';
   if (t.easier) return 'Your answers are about as good as before, but the cases were easier, and those earn less. Go back to a harder one.';
   if (t.halted) return 'Your answers are about as good as before. You stopped early, and a case you finish earns more, so play the next one to the end.';
@@ -144,13 +149,13 @@ function advice(t) {
 }
 // Your position on the road comes from your last three cases, live or written. Once their average reaches the next position, you move up: one
 // step for a case at most, and never down.
-const RANKS = [['Applicant', 0], ['Intern', 40], ['Analyst', 60], ['Associate', 80], ['Manager', 100], ['Principal', 120], ['Partner', 140]];
-const TOP = RANKS.length - 1, CAP = 100 + 100 * HARD.Challenging + MOST, aRank = i => (/^[AI]/.test(RANKS[i][0]) ? 'an ' : 'a ') + RANKS[i][0];
+const RANKS = [['Applicant', 0], ['Intern', 25], ['Analyst', 40], ['Associate', 50], ['Manager', 60], ['Principal', 70], ['Partner', 80]];
+const TOP = RANKS.length - 1, aRank = i => (/^[AI]/.test(RANKS[i][0]) ? 'an ' : 'a ') + RANKS[i][0];
 function level(all) {
   const cs = all.filter(m => !isDrill(m)), n = cs.length, at = k => Math.round(meanOf(cs.slice(Math.max(0, k - 3), k), m => m.all)), ups = []; let i = 0, need = null;
-  for (let k = 1; k <= n; k++) if (i < TOP && at(k) >= RANKS[i + 1][1]) ups.push({ i: ++i, m: cs[k - 1] });
+  for (let k = 1; k <= n; k++) if (i < TOP && at(k) >= RANKS[i + 1][1]) ups.push({ i: ++i, m: cs[k - 1], v: at(k), n: k });
   const two = cs.slice(-2).map(m => m.all), next = i < TOP ? { i: i + 1, name: RANKS[i + 1][0], from: RANKS[i + 1][1] } : null;
-  for (let x = 1; next && x <= CAP && !need; x++) if (Math.round(avg([...two, x])) >= next.from) need = x;   // what the next case has to earn for a step up, if one case can do it
+  for (let x = 1; next && x <= FULL && !need; x++) if (Math.round(avg([...two, x])) >= next.from) need = x;   // what the next case has to earn for a step up, if one case can do it
   return { v: n ? at(n) : 0, i, name: RANKS[i][0], n: Math.min(n, 3), last: cs[n - 1] || null, ups, next, need };
 }
 
@@ -165,22 +170,37 @@ const formText = l => !l.n ? '' : l.n > 1 ? `Your ${l.n < 3 ? 'first' : 'last'} 
 function stepText(l, win) {
   if (!l.next) return 'There’s nothing above it. From here you only play against yourself.';
   if (!l.n) return `${l.next.from} points in your first case make you <b>${aRank(l.next.i)}</b>.`;
-  if (l.need && l.need <= win && win <= CAP) return `Win your next match, and you’re <b>${aRank(l.next.i)}</b>.`;
+  if (l.need && l.need <= win && win <= FULL) return `Win your next match, and you’re <b>${aRank(l.next.i)}</b>.`;
   if (l.need) return `Earn <b>${plural(l.need, 'point')}</b> or more in your next case, and you’re <b>${aRank(l.next.i)}</b>.`;
   return `<b>${l.next.name}</b> starts at an average of ${l.next.from}, so you need a few strong cases in a row.`;
+}
+// The scores that earn so many points at each level, before any for speed: “8.4 in easy cases, 6.7 in moderate ones or 5.5 in challenging ones”.
+function takes(points) {
+  const at = LEVELS.map(d => [d.toLowerCase(), needed(points - 1, d)]).filter(([, n]) => n && !n.more), list = at.map(([d, n], i) => `${ten(n.score)} in ${d} ${i ? 'ones' : 'cases'}`);
+  return `${list.length > 1 ? `${list.slice(0, -1).join(', ')} or ${list[list.length - 1]}` : list[0]}${at.length < LEVELS.length ? '. Easier ones don’t earn enough' : ''}`;
 }
 // What the console says about a floor when the dial points at it.
 function stopText(l, i, win) {
   if (i < l.i) { const m = i ? l.ups[i - 1].m : null; return m ? `You got here ${esc(onDay(m.s.date))}, with “${esc(m.s.caseTitle)}”.` : 'The lobby. Everybody starts here.'; }
-  if (i === l.i) return `You’re here. ${formText(l) || 'Every case earns points, and points take you up.'}`;
-  return i === l.i + 1 ? stepText(l, win) : `It starts at an average of ${RANKS[i][1]} points over three cases.`;
+  if (i === l.i) return formText(l) || 'Every case earns points, and points take you up.';
+  const next = i === l.i + 1, points = next && l.need ? l.need <= win && win <= FULL ? win : l.need : RANKS[i][1];   // what the sentence before is about
+  return `${next ? stepText(l, win) : 'Your last three cases have to earn that much on average.'} That’s a score of about ${takes(points)}.`;
 }
+const stopHead = (l, i) => i === l.i ? plural(l.v, 'point') : i < l.i ? 'Done' : `From ${RANKS[i][1]} points`;
+// The building: its data, and the names of the floors beside it, from the top down. To press one is to send the lift there.
+const building = l => ({ at: l.i, from: seenOn(l), part: covered(l), k: l.i, notes: RANKS.map(([, from], i) => i === l.i ? l.v + ' pts' : i < l.i ? 'Done' : 'From ' + from) });
+const namesHtml = (l, keys) => `<ol class="ed-names"${keys ? ' aria-label="The seven floors, from the top"' : ' aria-hidden="true"'}>${RANKS.map(([name], i) => { const sign = `<span><b>${name}</b><small>You’re here</small></span>`, cls = `class="${i === l.i ? 'here' : i > l.i ? 'open' : ''}" data-at="${i}"`; return `<li>${keys ? `<button type="button" tabindex="-1" ${cls} data-stop="${i}" aria-pressed="${i === l.i}">${sign}</button>` : `<div ${cls}>${sign}</div>`}</li>`; }).reverse().join('')}</ol>`;
+// The floor that you were last seen on. If it’s below yours, you ride up to your new one, once. After that, or if yours is lower now, it’s kept.
+function seenOn(l) { const i = clamp(Number(LS.get('ck.floor', 0)) || 0, 0, TOP); if (i > l.i && ready()) LS.set('ck.floor', l.i); return Math.min(i, l.i); }
+const ready = () => Store.loaded && !api.Account.first();
+document.addEventListener('ck-arrived', e => { if (ready() && LS.get('ck.floor', 0) !== e.detail) LS.set('ck.floor', e.detail); });
+// The text that goes with a dial. All its texts lie in the same place and one of them shows, so nothing moves while the dial turns.
+const sayHtml = (stops, k, what, tag, more = '') => `<${tag} data-say="${what}"${more}>${stops[k][what]}</${tag}>${stops.map(s => `<${tag} aria-hidden="true">${s[what]}</${tag}>`).join('')}`;
 // The stage of the Progress page and of the home page: words, the console with the building, and something on the floor below it.
 function stage(all, o) {
-  const l = level(all), r = rival(all), stops = RANKS.map(([name], i) => ({ name, text: stopText(l, i, r && r.all + 1) }));
-  const of = { at: l.i, part: covered(l), k: l.i, stops, names: RANKS.map(x => x[0]), notes: RANKS.map(([, from], i) => i === l.i ? (l.n ? l.v + ' PTS' : 'START') : i < l.i ? 'DONE' : 'FROM ' + from) };
-  return `${M.open('lift', of)}<div class="wrap stage"><div>${o.head(l)}<p class="lede">${o.text(l, r)}</p><div class="row"><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a>${o.more || ''}</div>${o.foot || ''}</div>
-  <div class="ed-console">${M.screen()}<div class="ed-side"><p class="ed-name" data-say="name">${l.name}</p><p class="ed-text" data-say="text">${stops[l.i].text}</p><div class="ed-vents"></div>${M.dial('Floor', RANKS.length, l.i)}</div></div></div>
+  const l = level(all), r = rival(all), stops = RANKS.map(([name], i) => ({ name: i === l.i ? name + ', you’re here' : name, head: stopHead(l, i), text: stopText(l, i, r && r.all + 1) }));
+  return `${M.open('lift', { ...building(l), stops })}<div class="wrap stage"><div>${o.head(l)}<p class="lede">${o.text(l, r)}</p><div class="row"><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a>${o.more || ''}</div>${o.foot || ''}</div>
+  <div class="ed-console">${M.screen('', namesHtml(l, 1))}<div class="ed-side"><p class="ed-name" data-say="head">${stops[l.i].head}</p><div class="ed-text">${sayHtml(stops, l.i, 'text', 'p')}</div><div class="ed-vents"></div>${M.dial('Floor', RANKS.length, l.i)}</div></div></div>
   <div class="ed-floor"><div class="wrap">${o.floor(l)}</div></div>${M.close}`;
 }
 // The seven positions as a list. Choosing one sends the lift there.
@@ -214,11 +234,11 @@ function suggest(m) {
 // 6 on. So this starts from the pace of m, the match to beat, asks for up to three minutes less, and only then for better answers.
 function goalOf(points, diff, topic, m) {
   const mins = minutesOf({ mode: 'case', topic, difficulty: diff }), most = Math.min(MOST, mins - 5), timed = !!m?.p.mins && m.s.durationSec > 0, was = m ? Math.round(m.s.overall * 10) : 0;
-  const least = spare => { for (let x = 10; x <= 100; x++) if (x + Math.round(x * HARD[diff]) + (x >= GOOD * 10 ? spare : 0) >= points) return x; return 101; };
+  const least = spare => { for (let x = 10; x <= 100; x++) if (worth(x, diff) + (x >= GOOD * 10 ? spare : 0) >= points) return x; return 101; };
   const pace = timed ? clamp(Math.round(m.p.spare * mins / m.p.mins), 0, most) : 0, brisk = timed && m.p.spare >= 0 ? Math.min(pace + 3, most) : pace; let spare = pace;
   while (spare < brisk && least(spare) > was) spare++;
   while (spare < most && least(spare) > 100) spare++;
-  const x = least(spare); if (x > 100) return { points, mins, diff, top: 100 + Math.round(100 * HARD[diff]) + most };
+  const x = least(spare); if (x > 100) return { points, mins, diff, top: worth(100, diff) + most };
   if (x < GOOD * 10) spare = 0;
   while (spare && least(spare - 1) === x) spare--;
   return { points, mins, diff, score: x / 10, by: mins - spare, spare };
@@ -233,7 +253,7 @@ function aimsHtml(g, m, who) {
   return `<ul class="aims">${score}${clock}${hints}</ul>`;
 }
 // The bricks of such a match: what a goal is made of. If even a 10 can’t win at a level, these are all that it has.
-function planOf(g) { const ans = Math.round((g.score || 10) * 10); return [ans, Math.round(ans * HARD[g.diff]), g.score ? g.spare : Math.min(MOST, g.mins - 5)]; }
+function planOf(g) { const ans = Math.round((g.score || 10) * EACH); return [ans, Math.round(ans * HARD[g.diff]), g.score ? g.spare : Math.min(MOST, g.mins - 5)]; }
 const segHtml = (label, act, now, opts) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([k, t]) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${k === now}">${t}</button>`).join('')}</div>`;
 // The console before a match: the tower to beat, and next to it the one you’d have to build. The dial is the level: a harder case brings its own
 // bricks, so it takes fewer good answers. o: { topic, what (such as "a pricing case"), diff ('' is any level), who }.
@@ -250,9 +270,9 @@ function poster(o) {
   <div class="ed-mid"><p class="towin"><b>${target || '?'}</b> ${m ? 'points to win' : target ? `points make you ${aRank(l.next.i)}` : 'points'}</p>
   <p>${m ? `${who === 'best' ? 'Your best match' : 'Your last match'} earned <b>${m.all}</b>: “${esc(m.s.caseTitle)}”, ${esc(facts)}.` : 'This is your first live interview. What you earn today is the number to beat next time.'}</p>
   ${last && rival(all, 'best') !== last ? segHtml('Play against', 'match-who', who, [['last', 'Beat my last'], ['best', 'Beat my best']]) : ''}
-  <h2>${m ? 'How you win it' : 'How you get there'}</h2><div class="howto" data-say="how" aria-live="polite">${stops[k].how}</div>
+  <h2>${m ? 'How you win it' : 'How you get there'}</h2><div class="howto">${sayHtml(stops, k, 'how', 'div', ' aria-live="polite"')}</div>
   <div class="row go"><button class="btn primary" type="button" data-act="match-go">${m ? 'Start the match' : 'Start the interview'}</button><button class="btn ghost" type="button" data-act="match-case">Choose another case</button></div></div>
-  <div class="ed-side"><p class="ed-name" data-say="name">${stops[k].name}</p><p class="ed-text" data-say="text">${stops[k].text}</p><div class="ed-vents"></div>${M.dial('Level', stops.length, k)}<div class="seg col" role="group" aria-label="Level">${stops.map((s, i) => `<button type="button" data-stop="${i}" aria-pressed="${i === k}">${s.value || 'Any'}</button>`).join('')}</div></div></div>${M.close}`;
+  <div class="ed-side"><p class="ed-name" data-say="name">${stops[k].name}</p><div class="ed-text">${sayHtml(stops, k, 'text', 'p')}</div><div class="ed-vents"></div>${M.dial('Level', stops.length, k)}<div class="seg col" role="group" aria-label="Level">${stops.map((s, i) => `<button type="button" data-stop="${i}" aria-pressed="${i === k}">${s.value || 'Any'}</button>`).join('')}</div></div></div>${M.close}`;
 }
 // The same goal for the clock of an interview that is running.
 function goalFor(run) { const m = rival(matches().filter(x => x.id !== run.id), run.vs); return m && run.difficulty && HARD[run.difficulty] != null ? goalOf(m.all + 1, run.difficulty, run.topic, m) : null; }
@@ -267,10 +287,12 @@ function standHtml(all, kind) {
   ${rest.length ? `<ul class="rest">${rest.map(x => `<li>${small(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
 }
 const rulesHtml = kinds => `<details class="howpts"><summary>How the points work</summary><ul>
-<li><b>Answers:</b> your score out of 10, times 10. A 7.4 earns 74 points.</li>
-<li><b>Difficulty:</b> a moderate case adds a quarter to that. A challenging one adds half.</li>
-<li><b>Speed:</b> every minute to spare adds a point, up to ${MOST}. It counts once you score ${GOOD} or more, so rushing doesn’t pay.</li>
-${kinds.includes('sprint') ? `<li><b>Maths sprints:</b> 10 points for each right answer. From ${GOOD} right answers on, every 5 seconds under 5 minutes add a point.</li>` : ''}
+<li><b>${FULL} points is the most you can earn,</b> with perfect answers in a challenging case and time to spare. An easy case has ${worth(100, 'Easy') + MOST} at most, and a moderate one ${worth(100, 'Moderate') + MOST}.</li>
+<li><b>Answers, up to ${10 * EACH}:</b> your score out of 10, times ${EACH}. A 7.5 earns ${Math.round(7.5 * EACH)} points.</li>
+<li><b>Difficulty, up to ${worth(100, 'Challenging') - 10 * EACH}:</b> a moderate case adds a quarter to what your answers earned. A challenging one adds half.</li>
+<li><b>Speed, up to ${MOST}:</b> every minute to spare adds a point. It counts once you score ${GOOD} or more, so rushing doesn’t pay.</li>
+${kinds.includes('sprint') ? `<li><b>Maths sprints:</b> ${SPRINT.each} points for each right answer. From ${GOOD} right answers on, every ${SPRINT.step} seconds under 5 minutes add a point, up to ${SPRINT.most}.</li>` : ''}
+${kinds.includes('quiz') ? '<li><b>Spoken quizzes:</b> your score out of 10, times 10.</li>' : ''}
 <li><b>The time you have:</b> a written case shows its minutes next to the title. A live interview has 20 if it’s easy, 25 if it’s moderate and 30 if it’s challenging, and a live guesstimate has 15. The clock stands still while you compare your answer with a strong one, so take your time over those.</li>
 <li><b>Your position</b> comes from your average over your last three cases: ${andList(RANKS.slice(1).map(([n, v]) => `${n} from ${v}`))}. A case can take you one step up, and you never step down.</li></ul></details>`;
 
@@ -312,12 +334,12 @@ function goalLine(run) {
 /* ------------------------------------------------------------------ the next match */
 // The lowest score that beats these points at a level. If even a 10 isn't enough, the minutes to spare that make up for it.
 function needed(points, diff) {
-  const f = HARD[diff]; for (let x = 10; x <= 100; x++) if (x + Math.round(x * f) > points) return { score: x / 10 };
-  const more = points + 1 - 100 - Math.round(100 * f); return more <= MOST ? { score: 10, more } : null;
+  for (let x = 10; x <= 100; x++) if (worth(x, diff) > points) return { score: x / 10 };
+  const more = points + 1 - worth(100, diff); return more <= MOST ? { score: 10, more } : null;
 }
-// The two easiest ways to beat a sprint: as many right answers but faster, or more of them. Under a minute isn't realistic.
+// The two easiest ways to beat a sprint: as many right answers but faster, or more of them. All the points for speed take a minute, and nobody is quicker.
 function sprintWays(points, right) {
-  const out = []; for (let n = right; n <= 10 && out.length < 2; n++) { const need = points + 1 - n * 10; if (need <= 0) { out.push(`${n} right`); break; } if (n >= GOOD && SPRINT - need * 5 >= 60) out.push(`${n} right in ${clock(SPRINT - need * 5)} or less`); }
+  const out = []; for (let n = right; n <= 10 && out.length < 2; n++) { const need = points + 1 - n * SPRINT.each; if (need <= 0) { out.push(`${n} right`); break; } if (n >= GOOD && need <= SPRINT.most) out.push(`${n} right in ${clock(SPRINT.sec - need * SPRINT.step)} or less`); }
   return out;
 }
 const lowOf = m => SKILLS.map(k => ({ k, v: m.s.scores?.[k.id] })).filter(x => typeof x.v === 'number' && x.v < 4.5).sort((a, b) => a.v - b.v)[0] || null;
@@ -360,7 +382,7 @@ function recordHtml(list, kind) {
 /* ------------------------------------------------------------------ match by match, and every number */
 const CHART = 24, rowsNow = () => matchMedia('(max-width:640px)').matches ? 5 : 12;
 function chartHtml(list, cur) {
-  const some = list.slice(-CHART), last = list[list.length - 1], steps = Math.max(2, Math.ceil((Math.max(...some.map(m => m.all), last.all) + 12) / 50));
+  const some = list.slice(-CHART), last = list[list.length - 1], steps = FULL / 50;
   const col = m => {
     const beat = m.prev?.all, who = `${Up(KIND[m.kind][1])}, ${midDay(m.s.date)}`;
     const sum = PARTS.filter(k => m.p[k]).map(k => `${m.p[k]} for ${{ ans: isDrill(m) ? 'right answers' : 'answers', hard: 'difficulty', fast: 'speed' }[k]}`).join(', ');
@@ -411,7 +433,7 @@ function badges(all) {
     one('stairs', 'Step up', 'Win on a harder case than the last one.', cases.find(m => m.res === 'won' && m.prev.s.difficulty && rank(m) > rank(m.prev))),
     one('deep', 'Deep end', 'Score 6 or more in a challenging case.', whole.find(m => m.s.difficulty === 'Challenging' && m.score >= 6), deep / 6, deep ? `Your best so far: ${ten(deep)}` : ''),
     one('clock', 'Ahead of time', 'Score 6 or more with 5 minutes to spare.', cases.find(m => m.p.fast >= 5), spare / 5, spare ? `${minutes(spare)} so far` : ''),
-    one('hundred', 'Three figures', 'Earn 100 points in one case.', cases.find(m => m.all >= 100), points / 100, points ? `Your best so far: ${points}` : ''),
+    one('sixty', 'Sixty club', 'Earn 60 points in one case.', cases.find(m => m.all >= 60), points / 60, points ? `Your best so far: ${points}` : ''),
     one('broom', 'Clean sweep', 'Win every skill in one match.', cases.find(sweep), swept / 7, swept ? `${plural(swept, 'skill')} so far` : ''),
     one('wheel', 'All-rounder', 'Score 3 or more in every skill, in one case.', cases.find(m => vals(m).length >= 6 && vals(m).every(v => v >= 3)), threes / 7, threes ? `${plural(threes, 'skill')} so far` : ''),
     one('star', 'Top marks', 'Score 8 or more in a case.', whole.find(m => m.score >= 8), score / 8, score ? `Your best so far: ${ten(score)}` : ''),
@@ -428,7 +450,7 @@ function badgesHtml(all) {
 function gainHtml(all, m) {
   const up = isDrill(m) ? null : level(all).ups.find(u => u.m === m), got = badges(all).filter(x => x.m === m), next = up && RANKS[up.i + 1]; if (!up && !got.length) return '';
   const one = (pic, name, what, tip = '') => `<li${tip ? ` title="${esc(tip)}"` : ''}>${M.pic(pic)}<span><b>${name}</b><small>${what}</small></span></li>`;
-  return `<ul class="gain" aria-label="What you’ve won for good">${up ? one(LOOK[up.i], `You’re ${aRank(up.i)} now`, next ? `${next[0]} starts at an average of ${next[1]} points.` : 'That’s the top floor.') : ''}${got.map(x => one(x.icon, x.name, 'New badge', x.how)).join('')}</ul>`;
+  return `<ul class="gain" aria-label="What you’ve won for good">${up ? one(LOOK[up.i], `Promoted to ${RANKS[up.i][0]}`, next ? `Congratulations! ${next[0]} is next, from ${next[1]} points.` : 'Congratulations! That’s the top floor.') : ''}${got.map(x => one(x.icon, x.name, 'New badge', x.how)).join('')}</ul>`;
 }
 
 /* ------------------------------------------------------------------ the page */
@@ -462,6 +484,13 @@ function line(id) {
   return `<div class="vs1"><span class="tw">${M.bar(partsOf(m.p))}${m.prev ? M.bar(partsOf(m.prev.p), 1) : ''}</span><p class="pt"><ck-count data-key="line${esc(m.id)}">${m.all}</ck-count><small>${m.all === 1 ? 'point' : 'points'}</small></p>
   <div><p class="vd">${head}</p><p>${m.p.hard || m.p.fast ? `${receipt(m)}. ` : ''}${text} <button class="link" type="button" data-act="vs-match" data-id="${esc(m.id)}">See the match</button></p></div>${gainHtml(all, m)}</div>`;
 }
+// The last thing on the scorecard of a case that took you a floor up: you ride up to it, and hear what you’ve been promoted to.
+function promo(id) {
+  const all = matches(), l = level(all), up = l.ups.find(u => u.m.id === id); if (!up) return '';
+  const [name, from] = RANKS[up.i], now = up.i === l.i, why = up.n === 1 ? `This was your first case. It earned ${plural(up.v, 'point')}, and ${name} starts at ${from}.` : `With this case, your ${up.n === 2 ? 'first two' : 'last three'} earned ${up.v} points each on average, and ${name} starts at ${from}.`;
+  return `<section class="ed-panel promo" aria-labelledby="up-h">${M.open('lift', { ...building(l), joy: now ? 1 : 0 })}${M.screen('', namesHtml(l))}${M.close}
+  <div>${now ? '<p class="hurra">Congratulations!</p>' : ''}<h2 id="up-h">${now ? 'You’ve been promoted' : 'This case got you promoted'} to ${name}</h2><p>${why}</p><p>${now ? stepText(l) : `That was ${esc(onDay(up.m.s.date))}. You’re ${aRank(l.i)} now.`}</p><a class="btn" href="#progress">See your progress</a></div></section>`;
+}
 const plain = h => h.replace(/<[^>]+>/g, '');
 // One sentence for the home page and the account page, and the whole picture as text for the doubt chat.
 function short(where) {
@@ -481,7 +510,7 @@ function told(p) {
 function summary() {
   const all = matches(); if (!all.length) return '';
   const l = level(all), ts = Object.keys(KIND).filter(k => all.some(m => m.kind === k)).map(k => trend(all.filter(m => m.kind === k)));
-  return `POINTS: the score out of 10 times 10, plus a quarter for a moderate case or half for a challenging one, plus a point for every minute to spare (${MOST} at most, and only from a score of ${GOOD}).\n${ts.map(t => `${KIND[t.kind][0]}: ${trendHead(t)}. ${trendText(t)}${whyList(t).length ? ` Why: ${whyList(t).map(w => `${w.word.toLowerCase()} ${w.d > 0 ? '+' : '−'}${Math.abs(w.d)}`).join(', ')}.` : ''} ${plain(advice(t))}`).join('\n')}${l.n ? `\nPosition: ${l.name}, ${l.v} points a case over the last ${l.n}. ${plain(stepText(l))} The positions: ${RANKS.map(([n, v]) => `${n} from ${v}`).join(', ')}. Nobody steps down.` : ''}\nBadges: ${badges(all).filter(x => x.date).map(x => x.name).join(', ') || 'none yet'}. Open: ${badges(all).filter(x => !x.date).map(x => `${x.name} (${x.how}${x.soon ? ' ' + x.soon : ''})`).join('; ') || 'none'}`;
+  return `POINTS: ${FULL} at most for a session. In a case: the score out of 10 times ${EACH}, plus a quarter of that for a moderate case or half for a challenging one, plus a point for every minute to spare (${MOST} at most, and only from a score of ${GOOD}).\n${ts.map(t => `${KIND[t.kind][0]}: ${trendHead(t)}. ${trendText(t)}${whyList(t).length ? ` Why: ${whyList(t).map(w => `${w.word.toLowerCase()} ${w.d > 0 ? '+' : '−'}${Math.abs(w.d)}`).join(', ')}.` : ''} ${plain(advice(t))}`).join('\n')}${l.n ? `\nPosition: ${l.name}, ${l.v} points a case over the last ${l.n}. ${plain(stepText(l))} The positions: ${RANKS.map(([n, v]) => `${n} from ${v}`).join(', ')}. Nobody steps down.` : ''}\nBadges: ${badges(all).filter(x => x.date).map(x => x.name).join(', ') || 'none yet'}. Open: ${badges(all).filter(x => !x.date).map(x => `${x.name} (${x.how}${x.soon ? ' ' + x.soon : ''})`).join('; ') || 'none'}`;
 }
-return { page, drawn, line, matches, rivalOf, rounds, badges, pointsOf, minutesOf, trend, level, needed, short, summary, RANKS, rival, suggest, goalOf, goalFor, goalLine, poster, told, climb, tobeat };
+return { page, drawn, line, promo, cost, matches, rivalOf, rounds, badges, pointsOf, minutesOf, trend, level, needed, short, summary, RANKS, rival, suggest, goalOf, goalFor, goalLine, poster, told, climb, tobeat };
 };

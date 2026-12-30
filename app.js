@@ -31,7 +31,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Whoever is signed in (account.js) has a drawer of their own: the names of their things end in @ and the account's id. Settings that belong to
 // the device, such as the voice, are shared.
 const IN_CLAUDE = !!window.claude?.use;
-const MINE = ['cpd.sessions', 'cpd.learned', 'cpd.notes', 'cpd.deleted', 'cpd.run', 'cpd.lesson', 'ck.plan', 'ck.done', 'ck.quiz', 'ck.play', 'ck.chats', 'ck.chatgone', 'ck.out', 'ck.since', 'ck.nick'];
+const MINE = ['cpd.sessions', 'cpd.learned', 'cpd.notes', 'cpd.deleted', 'cpd.run', 'cpd.lesson', 'ck.plan', 'ck.done', 'ck.quiz', 'ck.play', 'ck.chats', 'ck.chatgone', 'ck.out', 'ck.since', 'ck.nick', 'ck.floor'];
 const ME = (() => { if (IN_CLAUDE || !window.CK_CONFIG?.firebase) return null; try { const m = JSON.parse(localStorage.getItem('ck.me')); return typeof m?.id === 'string' ? { name: '', mail: '', ...m } : null; } catch { return null; } })();
 const keyOf = k => ME && MINE.includes(k) ? k + '@' + ME.id : k;
 const MEM = {}; let shut = false;
@@ -1400,9 +1400,8 @@ function markOff(run, i, on) {
   const m = run.msgs[i]; if (m?.r !== 'c') return;
   if (on) m.off = 1; else delete m.off;
   const el = $$('#chat .msg.c')[run.msgs.slice(0, i).filter(x => x.r !== 'i').length]; if (!el || S.run !== run) return;
-  $('.offtag', el)?.remove(); if (on) el.insertAdjacentHTML('beforeend', OFF_TAG);
+  $('.offtag', el)?.remove(); if (on) el.insertAdjacentHTML('beforeend', `<span class="offtag">Off topic: −${Versus.cost(SIM.OFF, run)} points</span>`);
 }
-const OFF_TAG = `<span class="offtag">Off topic: −${Math.round(SIM.OFF * 10)} points</span>`;
 // The built-in interviewer knows its answer at once. A short pause lets you see your own words first.
 async function simTurn(run) {
   const last = run.msgs[run.msgs.length - 1], b = addMsg('i', 'Thinking…', true), ctl = new AbortController();
@@ -1790,7 +1789,7 @@ function renderScore() {
   if (S.selfFor === s.id) body = `<h2>Score it yourself</h2><p>1 means it wasn’t there, 3 is good enough, 5 is excellent.</p>${slidersHtml()}<div class="row"><button class="btn primary" type="button" data-act="save-self">Save my scores</button><button class="btn ghost" type="button" data-act="self-cancel">Cancel</button></div>`;
   else if (s.unscored && job?.busy) body = `<div class="wait" role="status"><h2><span class="spin"></span>Writing your scorecard</h2><p>Claude is redoing your sums and comparing your answers with the model solution, then reads the scorecard once more. This usually takes a minute or two, and the result appears here by itself.</p></div><div class="row">${recap}</div>`;
   else if (s.unscored) body = `<div class="wait"><h2>No scorecard yet</h2><p>${job?.err ? esc(job.err) : 'This interview was saved before it was scored. Nothing is lost.'}</p></div><div class="row"><button class="btn primary" type="button" data-act="score-now" data-id="${esc(s.id)}">Score it now</button><button class="btn" type="button" data-act="self-score" data-id="${esc(s.id)}">Score it myself</button>${recap}</div>`;
-  else body = resultBody(s, skillBaseline(s.startedAt, s.id)) + `<div class="row" style="margin-top:26px">${recap}${s.brief ? `<button class="btn" type="button" data-act="show-brief" data-id="${esc(s.id)}">See the model solution</button><button class="btn ghost" type="button" data-act="redo" data-id="${esc(s.id)}">Try this case again</button>` : ''}${againBtn(s)}</div>${rescoreHtml(s, job)}${Own.saidHtml(s)}${heardHtml(s)}${spokeHtml(s)}${secondHtml(s)}${kindHtml(s)}`;
+  else body = resultBody(s, skillBaseline(s.startedAt, s.id)) + Versus.promo(s.id) + `<div class="row" style="margin-top:26px">${recap}${s.brief ? `<button class="btn" type="button" data-act="show-brief" data-id="${esc(s.id)}">See the model solution</button><button class="btn ghost" type="button" data-act="redo" data-id="${esc(s.id)}">Try this case again</button>` : ''}${againBtn(s)}</div>${rescoreHtml(s, job)}${Own.saidHtml(s)}${heardHtml(s)}${spokeHtml(s)}${secondHtml(s)}${kindHtml(s)}`;
   const talk = s.mode === 'play' && MOCK[s.caseId] && !s.unscored ? 'case-' + s.caseId : '', had = $('#score-talk');   // a comment you’re writing stays when the page is drawn again
   box.innerHTML = `${M.head(s.caseId === 'maths' ? 'maths' : s.topic, `${crumb}<h1>${esc(s.caseTitle)}</h1><p class="muted">${esc(metaOf(s))}</p>`)}${Own.note(s.id)}${Versus.line(s.id)}${body}<p class="credit">Did something go wrong here, or do you have an idea? <a href="#feedback" data-act="feedback">Give feedback</a></p><p class="credit"><button class="link" type="button" data-act="del-session" data-id="${esc(s.id)}">Delete this session</button></p>${talk ? '<section id="score-talk"></section>' : ''}`;
   if (talk) { if (had?.dataset.page === talk) $('#score-talk').replaceWith(had); else Talk.box($('#score-talk'), talk); }
@@ -2227,8 +2226,15 @@ const ACTS = {
   'hear-this'(t) { hearThis(t); },
   strong(t) { showStrong(t); },
   'strong-recap'(t) { recapStrong(t); },
-  ask() { Chat.open(); }
+  ask() { Chat.open(); },
+  still() { LS.set('ck.still', LS.get('ck.still', 0) ? 0 : 1); calm(); }
 };
+// The small motions can be paused at the foot of every page, for this browser.
+function calm() {
+  const off = !!LS.get('ck.still', 0); document.documentElement.toggleAttribute('data-still', off);
+  $('[data-act=still]').textContent = off ? 'Play the motion' : 'Pause the motion'; $$('ck-machine').forEach(m => m.go());
+}
+calm();
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const f = ACTS[t.dataset.act] || Views.acts[t.dataset.act] || Chat.acts[t.dataset.act] || Account.acts[t.dataset.act] || Own.acts[t.dataset.act] || Talk.acts[t.dataset.act] || Stats.acts[t.dataset.act];

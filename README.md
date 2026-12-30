@@ -2,6 +2,8 @@
 
 A free case interview prep website for MBA students: **https://nikita-roy-123.github.io/case-prep/**
 
+Built and run by Nikita Roy.
+
 It is plain HTML, CSS and JavaScript: there is nothing to install or build.
 
 What is on it:

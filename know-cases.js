@@ -456,8 +456,8 @@ Nothing. The lessons, cases, live interviews, drills and this tutor are free, wi
 If you open a question or an interview in your own Claude, that runs on your own Claude account.
 >: CaseKraft, Your account
 
-# About CaseKraft | about this site, about this website, about casekraft, who made this site, who made this website, who built this, who made casekraft, who created casekraft, who runs this site, who is behind this, who are you, who wrote the cases, are the cases real, are the companies real, where do the cases come from
-CaseKraft is an independent site for MBA students who prepare for case interviews. It doesn’t belong to a school or a consulting firm.
+# About CaseKraft | about this site, about this website, about casekraft, who made this site, who made this website, who built this, who made casekraft, who created casekraft, who runs this site, who runs this website, who runs casekraft, who built this site, who built this website, who built casekraft, who developed this site, who developed this website, who developed casekraft, who is behind this, who owns this site, who owns this website, who owns casekraft, who is the owner of this site, who is the owner of casekraft, who is the founder of casekraft, who is the creator of casekraft, who is nikita roy, nikita roy, who are you, who wrote the cases, are the cases real, are the companies real, where do the cases come from
+CaseKraft is an independent site for MBA students who prepare for case interviews. Nikita Roy built it and runs it. It doesn’t belong to a school or a consulting firm.
 The lessons, cases and drills were written for it, and their companies are made up. Where an idea comes from a casebook of a consulting club, the lesson says so.
 >: CaseKraft, Casebooks
 

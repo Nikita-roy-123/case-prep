@@ -140,7 +140,7 @@ const SIGN = {
   'm-mental': 'sums', 'm-growth': 'pie', 'm-charts': 'bars', 'm-drills': 'timer',
   'ind-fin': 'bank', 'ind-consumer': 'shop', 'ind-mfg': 'factory', 'ind-travel': 'plane', 'ind-tech': 'phone', 'ind-health': 'kit', 'ind-energy': 'bolt',
   start: 'flag', playbook: 'suitcase', toolkit: 'coin', frameworks: 'tree', casetypes: 'book', guesstimates: 'rickshaw', math: 'sums', industries: 'factory',
-  structures: 'tree', exhibits: 'bars', maths: 'sums', casebooks: 'book', finder: 'lens', talk: 'chat', account: 'face', privacy: 'shield'
+  structures: 'tree', exhibits: 'bars', maths: 'sums', casebooks: 'book', finder: 'lens', talk: 'chat', account: 'face', privacy: 'shield', lessons: 'laptop', practice: 'stairs', setup: 'guide', session: 'cv', inbox: 'chat'
 };
 
 /* ------------------------------------------------------------------ people */

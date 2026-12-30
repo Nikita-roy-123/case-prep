@@ -621,7 +621,7 @@ function renderOverview() {
   const el = $('#overview'); if (!el) return;
   const done = lessonsDone(), last = LESSON[LS.get('cpd.lesson', '')], now = lessonNow(), next = Store.learned.has(now.id) ? null : now;
   const min = LESSONS.reduce((a, l) => a + (l.min || 4), 0);
-  el.innerHTML = `<h1>Lessons</h1><p class="lead" style="max-width:40em">${LESSONS.length} short lessons, about ${Math.round(min / 60)} hours in all. You don’t need every one: the <a href="#lesson-plan">14-day plan</a> picks the ones that matter most.</p>
+  el.innerHTML = `${M.head('lessons', `<h1>Lessons</h1><p class="lead" style="max-width:40em">${LESSONS.length} short lessons, about ${Math.round(min / 60)} hours in all. You don’t need every one: the <a href="#lesson-plan">14-day plan</a> picks the ones that matter most.</p>`)}
   <div class="row" style="margin:0 0 8px"><div class="meter" style="flex:1 1 220px;max-width:420px" role="img" aria-label="${done} of ${LESSONS.length} lessons done"><i style="width:${done / LESSONS.length * 100}%"></i></div><span class="muted">${done} of ${LESSONS.length} done</span>${next ? `<a class="btn primary" href="#lesson-${esc(next.id)}">${done || last ? 'Go on with' : 'Start with'} “${esc(next.title)}”</a>` : ''}</div>
   <div class="mods">${MODS.map(m => `<section class="modx"><h2>${M.sign(m.id)}${esc(m.title)}</h2><p class="muted" style="margin:0">${esc(m.blurb)}</p><ol>${m.lessons.map(l => `<li><a href="#lesson-${esc(l.id)}">${tickHtml(Store.learned.has(l.id))}<span>${esc(l.title)}</span><span class="m">${l.min || 4} min</span></a></li>`).join('')}</ol></section>`).join('')}</div>`;
 }
@@ -746,6 +746,7 @@ function mockDone(id) {
 }
 
 function setBankLine() {
+  if (!$('#setup-top .ed-pic')) $('#setup-top').insertAdjacentHTML('beforeend', M.sign('setup'));
   $('#bank-line').textContent = `A new case every time, of a kind that comes up in the casebooks of ${BOOK_SCHOOLS.size} top business schools. Ask your questions, build a structure and work through the numbers, out loud or by typing. When it’s over, you can open a scorecard on seven skills and a recap of every answer.`;
 }
 
@@ -1091,12 +1092,12 @@ async function startGenerated(over = {}, buddy = false) {
 // A case from the built-in writer.
 function ownBrief(o) { wrote(o.gen); return GEN.brief(GEN.write(o.gen, o.difficulty), o.difficulty, o.style); }
 function renderPreparing(o) {
-  $('#practice-result').innerHTML = `<h1>Writing your ${o.kind === 'guess' ? 'guesstimate' : 'case'}…</h1><p class="muted">${esc([o.difficulty, TOPIC[o.topic]?.name, o.industry].filter(Boolean).join(' · '))}</p><div class="wait"><h2><span class="spin"></span>Preparing the interviewer</h2><p id="prep-note">Claude is writing the case, its data and a model solution. It’s a kind of case that comes up in the casebooks of ${esc(andList(booksOf(o.pat).slice(0, 3)))}. This usually takes 15 to 40 seconds.</p></div><div class="row"><button class="btn ghost" type="button" data-act="back-setup">Cancel</button></div>`;
+  $('#practice-result').innerHTML = `${M.head(o.kind === 'guess' ? 'guesstimate' : o.topic, `<h1>Writing your ${o.kind === 'guess' ? 'guesstimate' : 'case'}…</h1><p class="muted">${esc([o.difficulty, TOPIC[o.topic]?.name, o.industry].filter(Boolean).join(' · '))}</p>`)}<div class="wait"><h2><span class="spin"></span>Preparing the interviewer</h2><p id="prep-note">Claude is writing the case, its data and a model solution. It’s a kind of case that comes up in the casebooks of ${esc(andList(booksOf(o.pat).slice(0, 3)))}. This usually takes 15 to 40 seconds.</p></div><div class="row"><button class="btn ghost" type="button" data-act="back-setup">Cancel</button></div>`;
   renderPractice(); window.scrollTo(0, 0);
 }
 function showGenError(msg) {
   if (S.run) S.run.status = 'error';
-  $('#practice-result').innerHTML = `<h1>The case didn’t come through</h1><p>${esc(msg)}</p><div class="row"><button class="btn primary" type="button" data-act="gen-retry">Try again</button><button class="btn" type="button" data-act="gen-own">Use the built-in interviewer</button><button class="btn ghost" type="button" data-act="back-setup">Back</button></div>`;
+  $('#practice-result').innerHTML = `${M.head('back', '<h1>The case didn’t come through</h1>')}<p>${esc(msg)}</p><div class="row"><button class="btn primary" type="button" data-act="gen-retry">Try again</button><button class="btn" type="button" data-act="gen-own">Use the built-in interviewer</button><button class="btn ghost" type="button" data-act="back-setup">Back</button></div>`;
   renderPractice();
 }
 // own: the built-in interviewer runs this case. It can only run the ones that gen.js wrote.
@@ -1773,15 +1774,16 @@ function kindHtml(s) {
 const whenLabel = s => dayLabel(s.date) + ', ' + new Date(s.startedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 const modeWord = s => (s.mode === 'drill' ? 'drill' : s.mode === 'buddy' ? 'with a friend' : s.mode === 'play' ? 'played case' : 'live interview') + (s.caseSrc === Own.BY ? ' in your own Claude' : '');
 const metaOf = s => [TOPIC[s.topic]?.name, modeWord(s), s.difficulty, s.part ? `${s.part[0]} of ${s.part[1]} answers` : '', whenLabel(s), s.durationSec ? durLabel(s.durationSec) : '', s.hints ? plural(s.hints, 'hint') : ''].filter(Boolean).join(' · ');
+const lost = crumb => `${M.head('session', `${crumb}<h1>Session not found</h1><p class="lead">It may have been deleted, or saved in another browser.</p>`)}<a class="btn primary" href="#progress">See your progress</a>`;
 const slidersHtml = () => `<div class="sliders" id="self-sliders">${SKILLS.map(k => `<label><span>${esc(k.name)}</span><input type="range" min="1" max="5" step="1" value="3" data-k="${k.id}" aria-label="${esc(k.name)}, 1 to 5"><b>3</b></label>`).join('')}</div>
   <label class="f" style="max-width:620px;margin-bottom:16px">Notes for next time<textarea id="self-notes" rows="3"></textarea></label>`;
 // The scorecard page of one session: waiting, not scored, scoring yourself, or the full result. Every state has a Recap button.
 function renderScore() {
   const box = $('#score'); if (!box) return;
   const crumb = '<div class="crumb"><a href="#progress">← Your progress</a></div>';
-  if (!Store.loaded) { box.innerHTML = crumb + '<p class="loading">Loading your session…</p>'; return; }
+  if (!Store.loaded) { box.innerHTML = M.head('session', crumb + '<p class="loading">Loading your session…</p>'); return; }
   const s = Store.sessions.find(x => x.id === S.score);
-  if (!s) { box.innerHTML = crumb + '<h1>Session not found</h1><p>It may have been deleted, or saved in another browser.</p><a class="btn primary" href="#progress">See your progress</a>'; return; }
+  if (!s) { box.innerHTML = lost(crumb); return; }
   if (S.selfFor === s.id && $('#self-sliders')) return;   // don’t wipe a half-filled form
   const job = S.scoring[s.id];
   const recap = s.transcript?.length ? `<a class="btn ${s.unscored ? '' : 'primary'}" href="#recap-${esc(s.id)}">Recap: every question and your answer</a>` : '';
@@ -1890,7 +1892,7 @@ function recommendation() {
 // The matches against yourself (versus.js) come first, then your strong and weak spots and your topics.
 function renderProgress() {
   const box = $('#prog'); if (!box) return;
-  if (!Store.loaded || Account.first()) { box.innerHTML = '<div class="wrap pgs"><h1>You versus you</h1><p class="loading">Getting your progress…</p></div>'; return; }
+  if (!Store.loaded || Account.first()) { box.innerHTML = `<div class="page">${M.head('up', '<h1>You versus you</h1><p class="loading">Getting your progress…</p>')}</div>`; return; }
   const some = Store.sessions.length > 0, part = html => `<section class="wrap pgs">${html}</section>`;
   const data = part(`<h2>Your data</h2><p>Moving to another copy of CaseKraft, or coming from the earlier case prep page? Copy your data there and paste it here.</p><div class="row"><button class="btn ghost" type="button" data-act="open-paste">Paste my data</button>${some ? '<button class="btn ghost" type="button" data-act="copy-data">Copy all my data</button>' : ''}</div>`);
   if (!some) { box.innerHTML = Versus.page() + data; Versus.drawn(); return; }
@@ -1949,9 +1951,9 @@ function showBrief(id) {
 function renderRecap() {
   const box = $('#recap'); if (!box) return;
   const back = '<div class="crumb"><a href="#progress">← Your progress</a></div>';
-  if (!Store.loaded) { box.innerHTML = back + '<p class="loading">Loading your session…</p>'; return; }
+  if (!Store.loaded) { box.innerHTML = M.head('session', back + '<p class="loading">Loading your session…</p>'); return; }
   const s = Store.sessions.find(x => x.id === S.recap);
-  if (!s) { box.innerHTML = back + '<h1>Session not found</h1><p>It may have been deleted, or saved in another browser.</p><a class="btn primary" href="#progress">See your progress</a>'; return; }
+  if (!s) { box.innerHTML = lost(back); return; }
   const drill = s.mode === 'drill', play = s.mode === 'play', tx = s.transcript || [], b = s.brief, mock = play ? MOCK[s.caseId] : null;
   const noteAt = new Map((s.answerNotes || []).map(x => [x.i, x])), slipAt = new Map((s.slips || []).map(x => [x.i, x]));
   // The tables of a written case come with its text.

@@ -199,7 +199,7 @@ const sayHtml = (stops, k, what, tag, more = '') => `<${tag} data-say="${what}"$
 // The stage of the Progress page and of the home page: words, the console with the building, and something on the floor below it.
 function stage(all, o) {
   const l = level(all), r = rival(all), stops = RANKS.map(([name], i) => ({ name: i === l.i ? name + ', you’re here' : name, head: stopHead(l, i), text: stopText(l, i, r && r.all + 1) }));
-  return `${M.open('lift', { ...building(l), stops })}<div class="wrap stage"><div>${o.head(l)}<p class="lede">${o.text(l, r)}</p><div class="row"><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a>${o.more || ''}</div>${o.foot || ''}</div>
+  return `${M.open('lift', { ...building(l), stops })}<div class="${o.night ? 'stage night' : 'wrap stage'}"><div class="city">${o.head(l)}<p class="lede">${o.text(l, r)}</p><div class="row"><a class="btn primary" href="#interview">${r ? 'Play the next match' : 'Do a live interview'}</a>${o.more || ''}</div>${o.foot || ''}</div>
   <div class="ed-console">${M.screen('', namesHtml(l, 1))}<div class="ed-side"><p class="ed-name" data-say="head">${stops[l.i].head}</p><div class="ed-text">${sayHtml(stops, l.i, 'text', 'p')}</div><div class="ed-vents"></div>${M.dial('Floor', RANKS.length, l.i)}</div></div></div>
   <div class="ed-floor"><div class="wrap">${o.floor(l)}</div></div>${M.close}`;
 }
@@ -459,7 +459,7 @@ function page() {
   const all = matches(), kinds = Object.keys(KIND).filter(k => Store.sessions.some(s => kindOf(s) === k)); if (S.vs.kind !== 'all' && !kinds.includes(S.vs.kind)) S.vs.kind = 'all';
   const kind = S.vs.kind, list = kind === 'all' ? all : all.filter(m => m.kind === kind), cur = list.find(m => m.id === S.vs.id) || list[list.length - 1], last = list[list.length - 1];
   const top = stage(all, {
-    head: () => '<h1>You versus you</h1>', foot: api.Account.nudge(), floor: roadHtml,
+    head: () => '<h1>You versus you</h1>', foot: api.Account.nudge(), floor: roadHtml, night: 1,
     text: (l, r) => !all.length ? `Every session earns points and plays against your last one of the same kind. ${stepText(l)}` : `You’re ${aRank(l.i)}. ${formText(l)} ${l.n && l.v < RANKS[l.i][1] ? 'That’s below your best form, but nobody takes your floor away. ' : ''}${stepText(l, r && r.all + 1)}`
   });
   const pick = `<div class="wrap pick">${kinds.length > 1 ? segHtml('Which sessions', 'vs-kind', kind, [['all', 'All'], ...kinds.map(k => [k, KIND[k][0]])]) : ''}${rulesHtml(kinds)}</div>`;

@@ -44,15 +44,16 @@ ck-machine{display:block}
 @media(prefers-reduced-motion:no-preference){.ed-dial i{transition:transform .2s cubic-bezier(.22,1,.36,1)}}
 
 /* ---------- a stage: words on the left, the console on the right, and the city behind it */
-.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 56px;align-items:center;padding-block:52px 0;position:relative;z-index:1}
-.stage>div:first-child{display:grid;gap:22px;justify-items:start;padding-bottom:110px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px 56px;align-items:center;padding-block:72px 0;position:relative;z-index:1}
+.stage>div:first-child{display:grid;gap:22px;justify-items:start;padding-bottom:128px}
+.stage:not(.night) .city::before{height:calc(48*var(--px));background:var(--rise) 0 0/calc(4*var(--px)) auto repeat-x}
+.stage.night{max-width:none;padding-inline:calc(max(0px,(100% - 1272px)/2) + max(16px,3vw))}.night>div:first-child{padding-bottom:calc(66*var(--px))}
+.night .city{--c-moon:none}.night::before{background-image:var(--c-moon),var(--c-stars);background-position:calc(100% - 24px) calc(40*var(--px)),0 0;background-size:calc(27*var(--px)) auto,calc(220*var(--px)) auto;background-repeat:no-repeat,repeat-x}   /* here the moon looks out from behind the console */
 .stage h2{font-size:56px}.stage .ed-name{font-size:37.33px}
 .stage .lede{max-width:27em;font-size:19px;line-height:1.55}
 .stage .small{color:var(--muted);max-width:28em}
-.stage .ed-console{margin-bottom:-30px}
-.ed-floor{position:relative;background:var(--sand);padding:72px 0 60px}
-.stage+.ed-floor::before{content:"";position:absolute;inset:auto 0 calc(100% - 1px);height:96px;background:var(--sand);-webkit-mask:var(--city) 30% 100%/960px 96px repeat-x;mask:var(--city) 30% 100%/960px 96px repeat-x;pointer-events:none}
-.ed.edge .stage{padding-top:8px}
+.stage .ed-console{align-self:end;margin-bottom:-30px}
+.ed-floor{padding:72px 0 60px}
 .ed-floor .headrow{margin:0 0 24px}
 
 /* ---------- pictures on show */
@@ -63,7 +64,7 @@ ck-machine{display:block}
 .ed-exhibit.open{background:transparent;border-color:var(--edge)}.ed-exhibit.open .ed-pic{background:none}.ed-exhibit.open :is(.nm,span){color:var(--muted)}
 .ed-exhibit.now{background:var(--blush);border-color:var(--clay)}
 .ed-exhibit[aria-pressed=true]{border-color:var(--ink)}
-:is(a,button).ed-exhibit:hover{border-color:var(--rim)}
+:is(a,button).ed-exhibit:hover{border-color:var(--rim)}.ed-exhibit:focus-visible{outline-offset:-9px}   /* inside, because the floor around a light card is dark */
 .set{--n:4}.set b{justify-self:center;padding-top:4px;font-weight:600;text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:.2em}.set .now b{text-decoration:none}:is(.set,.badges) .ed-exhibit{align-content:stretch;grid-template-rows:auto auto 1fr auto}
 .ed-exhibit:not(.open,.now)>span:not(.nm){color:var(--muted)}
 
@@ -230,8 +231,7 @@ ck-machine{display:block}
 .sprint .fbk{display:grid;gap:18px;justify-items:start}
 .sprint .qbox :is(.ok,.no){font:400 37.33px/.9 var(--h);display:block;margin-bottom:10px}
 .no.small{font:600 15px/1.4 var(--b)!important;margin:0!important}
-.sprint{display:grid;gap:24px;padding-block:32px 88px}.sprint h1{margin:0}.sprint .lead{max-width:36em}.sprint :is(.ed-panel,section){display:grid;gap:18px;justify-items:start}.sprint #m-vs{width:100%}.sprint #m-vs:empty{display:none}.sprint .vs1{margin-bottom:8px}
-.ed .crumb{margin:0}
+.sprint{--top:44px;display:grid;gap:24px;padding-block:var(--top) 72px}.sprint .ph{margin-bottom:12px}.sprint .lead{max-width:36em}.sprint :is(.ed-panel,section){display:grid;gap:18px;justify-items:start}.sprint #m-vs{width:100%}.sprint #m-vs:empty{display:none}.sprint .vs1{margin-bottom:8px}
 
 /* ---------- on the Practice page */
 .live{display:grid;gap:18px;align-content:start;justify-items:start;padding:28px 30px 30px;border:var(--d) solid var(--line);clip-path:var(--cut);background:var(--card)}
@@ -255,6 +255,7 @@ ck-machine{display:block}
 .road{display:flex!important;overflow-x:auto;gap:12px;margin-inline:calc(-1*max(16px,3vw));padding-inline:max(16px,3vw);padding-bottom:4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px}.road li{flex:0 0 140px;scroll-snap-align:start}
 .race .ed-screen{--z:3}.ed-show.badges,.ed-show.set{--n:2;gap:12px}.poster .aims{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){
+.stage .city::before,.stage .city::after{content:none}.night::before{--c-moon:none}   /* the console would stand in front of it */
 .stage h2,.live h2{font-size:46.67px}.stage .lede{font-size:17.5px}.bytopic :is(th,td):is(:nth-child(2),:nth-child(4)){display:none}.bytopic :is(th,td){padding-right:8px!important}.bytopic td:last-child{padding-right:4px;text-align:right}.bytopic .btn{padding-inline:9px}
 .ed .headrow .seg{flex:0 1 auto}.pick .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 .pair small i{display:block}.pair small i+i::before{content:none}
@@ -272,7 +273,7 @@ ck-machine{display:block}
 .vs1{grid-template-columns:auto minmax(0,1fr);padding:16px}.vs1>div{grid-column:1/-1}.over2 .vs1 .pt{font-size:60px}
 .race .ed-side{width:100%;padding:18px 18px 24px}.ed-screen,.race .ed-screen{--z:2}
 .live{padding:20px 16px 22px}.chatpic{padding:14px 12px}.chatpic p{gap:10px}.chatpic .ed-pic{--s:2}
-.sprint{gap:18px;padding-block:22px 64px}.sprint.on :is(.crumb,h1,.ed-text){display:none}.sprint.on .race .ed-side{padding:14px 18px 18px}.sprint.on .race :is(.ed-name,.clock){grid-column:auto;grid-row:1;font-size:37.33px;line-height:.8;margin:0}
+.sprint{--top:26px;gap:18px;padding-bottom:56px}.sprint.on{padding-top:16px}.sprint.on :is(.ph,.ed-text){display:none}.sprint.on .race .ed-side{padding:14px 18px 18px}.sprint.on .race :is(.ed-name,.clock){grid-column:auto;grid-row:1;font-size:37.33px;line-height:.8;margin:0}
 .vst,.vst tbody{display:block;min-width:0}
 .vst thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .vst tr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;border-top:var(--line2);padding:14px 0 18px}.vst tr:first-child{border-top:0}

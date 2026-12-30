@@ -152,7 +152,7 @@ function formHtml() {
   </form>${KEEPS}</div>`;
 }
 const found = n => [n.sessions && plural(n.sessions, 'session'), n.lessons && plural(n.lessons, 'finished lesson'), n.open && plural(n.open, 'unfinished case'), n.chats && plural(n.chats, 'doubt chat'), n.ticks && 'some ticks'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
-const askHtml = () => `<h1>Add what you’ve done here?</h1><p class="lead">You’re signed in as ${esc(A.ask.who.name || A.ask.who.mail)}. This browser has ${found(A.ask.n)} from before you signed in.</p>
+const askHtml = () => `${window.CK_MACHINE.head('account', `<h1>Add what you’ve done here?</h1><p class="lead">You’re signed in as ${esc(A.ask.who.name || A.ask.who.mail)}. This browser has ${found(A.ask.n)} from before you signed in.</p>`)}
   <div class="row"><button class="btn primary" type="button" data-act="acct-take">Add it to my account</button><button class="btn" type="button" data-act="acct-leave">Leave it out</button></div>
   <p class="muted after">Leave it out if it belongs to someone else who uses this browser. It then stays here, and it’s back when you sign out.</p>`;
 function homeHtml() {
@@ -169,7 +169,7 @@ function homeHtml() {
 }
 function page(quiet) {
   const box = $('#acct');
-  if (!on) { box.innerHTML = `<h1>${IN_CLAUDE ? 'You’re already signed in' : 'There are no accounts here yet'}</h1><p class="lead">${IN_CLAUDE ? 'This page belongs to your Claude account, and your progress is saved to it.' : 'Everything works without one. Your progress is saved in this browser.'}</p><a class="btn primary" href="#progress">See your progress</a>`; return; }
+  if (!on) { box.innerHTML = `${window.CK_MACHINE.head('account', `<h1>${IN_CLAUDE ? 'You’re already signed in' : 'There are no accounts here yet'}</h1><p class="lead">${IN_CLAUDE ? 'This page belongs to your Claude account, and your progress is saved to it.' : 'Everything works without one. Your progress is saved in this browser.'}</p>`)}<a class="btn primary" href="#progress">See your progress</a>`; return; }
   const at = quiet && box.contains(document.activeElement) ? document.activeElement : null, was = at && (at.id ? '#' + at.id : at.dataset.act && `[data-act="${at.dataset.act}"]` + (at.dataset.k ? `[data-k="${at.dataset.k}"]` : ''));
   const typed = ['acct-name', 'acct-mail', 'acct-pass'].map(id => [id, $('#' + id)?.value]);
   if (!quiet) { A.msg = ''; A.ok = 0; }

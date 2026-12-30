@@ -89,7 +89,7 @@ const again = page => { for (const el of $$('.talk')) if (el.dataset.page === pa
 const FEED = '<button class="btn ghost" type="button" data-act="feedback">Give feedback</button>';
 function page() {
   const p = $('#talkp');
-  if (!on) { p.innerHTML = `<h1>Discussion</h1><p class="lead">${IN_CLAUDE && SITE ? 'Everyone who uses CaseKraft talks in one place, on the public site. Everybody can read it there, and you can write once you’ve signed in.' : 'There’s no discussion on this copy of the site yet.'}</p>${IN_CLAUDE && SITE ? `<div class="row">${out('#talk', 'Open the discussion', 'btn primary')}${out('#feedback', 'Give feedback', 'btn ghost')}</div>` : ''}`; return; }
+  if (!on) { p.innerHTML = `${window.CK_MACHINE.head('talk', `<h1>Discussion</h1><p class="lead">${IN_CLAUDE && SITE ? 'Everyone who uses CaseKraft talks in one place, on the public site. Everybody can read it there, and you can write once you’ve signed in.' : 'There’s no discussion on this copy of the site yet.'}</p>`)}${IN_CLAUDE && SITE ? `<div class="row">${out('#talk', 'Open the discussion', 'btn primary')}${out('#feedback', 'Give feedback', 'btn ghost')}</div>` : ''}`; return; }
   p.innerHTML = `${window.CK_MACHINE.head('talk', `<h1>Discussion</h1><p class="lead">Ask what you’re stuck on, share how you solved a case, and answer others. Every lesson and every written case also has its own discussion at the end of its page.</p>`)}
   <div class="row" style="margin-bottom:26px">${FEED}</div><div class="two2"><section id="talk-all"></section><section class="talk new" aria-label="New on other pages"><div class="headrow"><h2>New on other pages</h2></div><div class="ls" id="talk-new"><p class="muted">Getting the comments…</p></div></section></div>`;
   box($('#talk-all'), 'all'); newest();
@@ -155,13 +155,13 @@ async function sendForm(form) {
 
 /* ------------------------------------------------------------------ the inbox, for the person who runs the site */
 async function inbox() {
-  const p = $('#inbox'), no = t => { p.innerHTML = `<h1>Inbox</h1><p class="lead">${t}</p>`; };
+  const p = $('#inbox'), top = t => window.CK_MACHINE.head('inbox', `<h1>Inbox</h1><p class="lead">${t}</p>`), no = t => { p.innerHTML = top(t); };
   if (!on || !Account.me) return no(on ? 'This page is for the person who runs CaseKraft. <a href="#account" data-act="talk-in">Sign in</a>' : 'There’s no inbox on this copy of the site.');
   no('One moment…'); if (!(await isAdmin())) { if (S.view === 'inbox') no('This page is for the person who runs CaseKraft.'); return; }
   try {
     const f = await Account.inside(), c = f.c, s = await Account.soon(c.getDocs(c.query(c.collection(f.db, 'feedback'), c.orderBy('at', 'desc'), c.limit(200)))); if (S.view !== 'inbox') return;
     const all = s.docs.map(d => ({ id: d.id, ...d.data() })), marks = all.filter(x => x.stars > 0), mean = marks.length ? (marks.reduce((a, x) => a + x.stars, 0) / marks.length).toFixed(1) : '';
-    p.innerHTML = `<h1>Inbox</h1><p class="lead">${all.length ? `${plural(all.filter(x => x.kind !== 'report').length, 'message')}${mean ? `, ${mean} out of 5 on average` : ''}, and ${plural(all.filter(x => x.kind === 'report').length, 'reported comment')}.` : 'Nothing yet. Feedback and reported comments show up here.'}</p>
+    p.innerHTML = `${top(`${all.length ? `${plural(all.filter(x => x.kind !== 'report').length, 'message')}${mean ? `, ${mean} out of 5 on average` : ''}, and ${plural(all.filter(x => x.kind === 'report').length, 'reported comment')}.` : 'Nothing yet. Feedback and reported comments show up here.'}`)}
     <ol class="cms">${all.map(x => { const at = x.at?.seconds ? x.at.seconds * 1e3 : Date.now(), rep = x.kind === 'report'; return `<li id="f-${esc(x.id)}"><div class="cm${rep ? ' rep' : ''}"><p class="by"><b>${rep ? 'Reported comment' : x.stars ? `${x.stars} of 5: ${STARS[x.stars] || ''}` : 'Feedback'}</b><time>${esc(when(at))}</time></p>${x.text ? `<p class="tx1">${esc(x.text)}</p>` : ''}
     <p class="do">${x.mail ? `<a href="mailto:${esc(encodeURIComponent(x.mail).replace(/%40/g, '@'))}">${esc(x.mail)}</a>` : ''}<span class="muted">Sent from #${esc(x.page)}</span>${rep && x.about ? `<button class="link" type="button" data-act="talk-rid" data-id="${esc(x.about)}" data-f="${esc(x.id)}">Delete the comment</button>` : ''}<button class="link quiet" type="button" data-act="fb-del" data-id="${esc(x.id)}">${rep ? 'Leave it, and clear this' : 'Delete'}</button></p></div></li>`; }).join('')}</ol>`;
   } catch { if (S.view === 'inbox') no('The inbox didn’t load. Check your connection and open it again.'); }

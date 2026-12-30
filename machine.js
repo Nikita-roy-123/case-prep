@@ -57,7 +57,7 @@ if (!matchMedia('(forced-colors:active),(prefers-contrast:more)').matches) for (
 }
 
 // The picture that stands for a lesson, a kind of case or a page, and the top of a page: its title and such, with that picture beside it.
-const sign = k => pic(SIGN[k] || k), head = (k, html) => `<header class="ph"><div>${html}</div>${sign(k)}</header>`;
+const sign = k => pic(SIGN[k] || k), head = (k, html) => `<header class="ph city" style="--at:${[...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 480, 7)}"><div>${html}</div>${sign(k)}</header>`;   // each title stands in another part of the street
 
 // A small tower for a chart: a dot for every point, five in a row. parts: [answers, difficulty, speed]. Its three colours come from machine.css.
 function bar(parts, ghost) {
@@ -271,6 +271,9 @@ const TURNS = '.view:not(.hide) :is(.asks,.set,.tiles,.chatpic,.road .now) .move
 setInterval(() => {
   const off = still(); if (document.hidden || (off && !beats)) return; beats = off ? 0 : beats + 1;   // paused: everything goes back to its place, once
   document.querySelectorAll('.view:not(.hide) h1>.bob').forEach((e, i) => { if (off || !(e.since <= beats + 9)) e.since = off ? NaN : beats + i * 4; put(e, 'top', off ? '' : Math.round(4 * Math.cos(Math.max(0, beats - e.since) * Math.PI / TURN) - 4) + 'px'); });
+  // The city on the home page and on the Progress page: every four seconds a few windows go on or off. Below the headline a rickshaw drives along the road, a dot at a time, and then the road is empty for a while.
+  if (off || beats % 32 === 1) document.querySelectorAll('.view:not(.hide) :is(.hero,.stage) .city').forEach(e => e.style.setProperty('--f', off ? 0 : (beats - 1) / 32 % 4));
+  const cab = document.querySelector('.view:not(.hide) .ride'); if (cab) { const x = cab.x = off || cab.x * 2 > innerWidth + 600 ? 0 : (cab.x ?? 40) + 1; put(cab, 'transform', off ? '' : `translate(calc(${x - 14}*var(--px)),calc(${x % 8 ? 0 : -1}*var(--px)))`); }
   const all = document.querySelectorAll(TURNS), at = beats % (TURN * Math.max(4, all.length));
   all.forEach((e, i) => { const t = parseFloat(e.style.getPropertyValue('--t')) || 1.4, k = !off && i === Math.floor(at / TURN) ? Math.floor(at % TURN / t) : 0; put(e, 'objectPosition', k % 8 && k < 8 * Math.floor(2 / t) ? k % 8 / 7 * 100 + '% 0px' : ''); });
 }, BEAT);

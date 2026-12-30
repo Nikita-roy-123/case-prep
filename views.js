@@ -129,12 +129,12 @@ const shelf = () => `<div class="shelfbox"><ul class="shelf">${SCHOOLS.map(s => 
 function home() {
   if (!hero) hero = {};
   const next = nextTask(), started = next && (next.d > 0 || dayTasks(0).some(t => t.done));
-  $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div>
+  $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div class="city">
     <h1><span class="bob">Beat your past self.</span> <span class="bob">Then beat the case.</span></h1>
     <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
-  </div><div class="sheet" id="hero-sheet">${heroHtml()}</div></div></div>
+  <i class="ride" aria-hidden="true"></i></div><div class="sheet" id="hero-sheet">${heroHtml()}</div></div></div>
   <section class="ed edge" aria-label="Your progress and today’s set">${api.Versus.climb(todayHtml())}</section>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>From your first lesson to full interviews: ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Which firm asks what</h2><p>${CASES.length} cases from 12 Indian casebooks, sorted by type. In ${CASES.filter(c => c[4]).length} of them the student named the firm. Choose a number to see those cases and the pages they’re on.</p></div><a class="btn ghost" href="#find-a-case">Open the case finder</a></div>${heatHtml()}</div></div>
@@ -154,7 +154,7 @@ function hub(topic, back) {
   const nS = STRUCT.filter(s => done('s-' + s.id) != null).length, nX = EXHIBITS.filter(s => done('x-' + s.id) != null).length, nG = GUESS.filter(s => done('g-' + s.id) != null).length;
   const best = Store.sessions.filter(s => s.caseId === 'maths').sort((a, b) => b.overall - a.overall)[0];
   const own = AI.state === 'off';
-  $('#hub').innerHTML = `<h1>Practice</h1>
+  $('#hub').innerHTML = `${M.head('practice', '<h1>Practice</h1><p class="lead">Play a whole case, or train one skill at a time.</p>')}
   <div class="hub"><div class="live"><h2>Live interview</h2>
     <p>The interviewer speaks and you answer out loud, or you both type. ${own ? 'Every case is new' : 'Claude writes a new case each time'}, of a kind that comes up in the casebooks of ${BOOK_SCHOOLS.size} top schools. It answers only what you ask, checks your sums, and gives you a scorecard and a recap at the end.</p>
     <div class="chatpic" aria-hidden="true">${[['guide', 'Profit fell 25% this year, but the number of members didn’t. Where would you start?'], ['face', 'Is it all 40 gyms, or only some of them?'], ['guide', 'Good question. It’s the 12 newest ones.']].map(([who, line]) => `<p class="${who}">${M.pic(who)}<span>${line}</span></p>`).join('')}</div>${api.Versus.tobeat()}
@@ -643,7 +643,7 @@ function ghostOf(s) { const ok = (s?.transcript || []).filter(m => m.r === 'c').
 const m0 = s => mmss(s).replace(/^0(?=\d:)/, '');
 function drawMaths(focus) {
   const el = $('#drill'), last = lastSprint(), ghost = ghostOf(last), run = !!D.qs && !D.rec, sec = D.rec ? D.sec : D.qs ? (Date.now() - D.at) / 1000 : 0, right = D.ans?.filter(x => x.ok).length || 0;
-  if (!$('.race', el) || !D.ans?.length) el.innerHTML = `<div class="wrap sprint">${crumb('#practice', 'Practice')}<h1>Maths sprint</h1>${M.open('stairs', { ghost })}<div class="ed-console race">${M.screen()}<div class="ed-side"><p class="ed-name" id="m-step"></p><span class="clock" id="m-clock" role="timer" aria-label="Time so far"></span><p class="ed-text" id="m-say"></p></div></div>${M.close}<div id="m-box"></div></div>`;
+  if (!$('.race', el) || !D.ans?.length) el.innerHTML = `<div class="wrap sprint">${M.head('maths', `${crumb('#practice', 'Practice')}<h1>Maths sprint</h1>`)}${M.open('stairs', { ghost })}<div class="ed-console race">${M.screen()}<div class="ed-side"><p class="ed-name" id="m-step"></p><span class="clock" id="m-clock" role="timer" aria-label="Time so far"></span><p class="ed-text" id="m-say"></p></div></div>${M.close}<div id="m-box"></div></div>`;
   $('.sprint', el).classList.toggle('on', run); $('#m-clock').textContent = m0(sec);
   const i = run ? D.ans.length - (D.show ? 1 : 0) : 0, before = last && `${last.drill?.correct ?? last.overall} right in ${m0(last.durationSec)}`;
   $('#m-step').textContent = run ? `Sum ${i + 1} of 10` : D.rec ? `${right} of 10 right` : 'Ten steps up';

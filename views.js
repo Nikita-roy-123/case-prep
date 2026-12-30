@@ -134,6 +134,7 @@ function home() {
     <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
+    <p class="by"><span>${api.Account.me ? 'Free for everyone.' : 'Free, no account needed.'}</span> <span>Built and run by <a href="https://www.linkedin.com/in/nikitaroy22/" target="_blank" rel="noopener" aria-label="Nikita Roy on LinkedIn, opens in a new tab">Nikita Roy</a></span></p>
   <i class="ride" aria-hidden="true"></i></div><div class="sheet" id="hero-sheet">${heroHtml()}</div></div></div>
   <section class="ed edge" aria-label="Your progress and today’s set">${api.Versus.climb(todayHtml())}</section>
   <div class="band"><div class="wrap"><div class="headrow"><div><h2>Your 14-day learning plan</h2><p>From your first lesson to full interviews: ${PLAN_SUM.l} lessons, ${PLAN_SUM.p} written cases and ${PLAN_SUM.v} live interviews, 60 to 90 minutes a day. Cross off what you’ve done and skip what you know.</p></div></div><div class="planbox"></div></div></div>

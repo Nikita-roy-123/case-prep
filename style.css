@@ -224,12 +224,12 @@ table.log td{vertical-align:middle}table.log td.num{white-space:nowrap}
 
 /* ---------- home */
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px 56px;align-items:center;padding-block:clamp(28px,4vw,52px) calc(42*var(--px))}
-.hero .city{padding-bottom:calc(24*var(--px))}   /* with the 42 dots above, the buttons always end where the highest tower does */
+.hero .city{padding-bottom:calc(24*var(--px))}   /* with the 42 dots above, the text always ends where the highest tower does */
 .hero h1{margin-bottom:.32em}
 .hero h1 span{display:inline-block}
 .hero h1 .bob{position:relative}   /* the headline floats (machine.js) */
 .hero p{font-size:19px;line-height:1.55;max-width:31em}
-.hero .wrap>div>p{margin-bottom:24px}.hero .wrap>div>.next{font-size:16px;color:var(--muted);margin:16px 0 0}
+.hero .wrap>div>p{margin-bottom:24px}.hero .wrap>div>:is(.next,.by){font-size:16px;color:var(--muted);margin:16px 0 0}.hero .wrap>div>.next+.by{margin-top:4px}.by span{display:inline-block}
 .sheet{position:relative;align-self:start;display:flex;flex-direction:column;min-height:510px;padding:22px 24px 24px;border:var(--d) solid var(--edge);clip-path:var(--cut);background:var(--card);font-size:16px;line-height:1.4}
 .asks{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;min-height:78px}
 .ask1{margin:0;font-weight:650;font-size:18px!important;line-height:1.4!important}.ask1:focus{outline:0}.ask1 small{display:block;font-weight:400;font-size:16px;color:var(--muted)}
@@ -310,7 +310,7 @@ button.node:hover{border-color:var(--brick)}button.node:active{border-bottom-wid
 .foot ul{list-style:none;margin:0;padding:0;columns:2}
 .foot li :is(a,button){white-space:nowrap;display:inline-flex;min-height:38px;align-items:center;font-weight:600;font-size:16px;line-height:inherit;padding:0}
 .foot :focus-visible{outline-offset:0}
-.foot p{font-size:15px;color:var(--muted);max-width:38em;margin-bottom:.8em}.foot .by{margin-top:18px}.foot .by b{display:block;margin-top:4px;font:400 28px/1 var(--h);color:var(--ink)}
+.foot p{font-size:15px;color:var(--muted);max-width:38em;margin-bottom:.8em}.foot .by{margin-top:18px}.foot .by a{display:block;width:fit-content;margin-block:-6px -12px;font:400 28px/1 var(--h);color:var(--ink)}
 .running .foot{display:none}
 @media(max-width:860px){.foot .wrap{grid-template-columns:minmax(0,1fr)}.foot li :is(a,button){min-height:44px}}
 body:not(.running) main{min-height:calc(100svh - 64px)}   /* so the footer waits below the page while it loads, and under a short page it stays at the bottom */
@@ -432,6 +432,7 @@ button.opt:not(:disabled):hover{border-color:var(--rim)}
 .crow .t{font-weight:600;color:inherit;text-decoration:none}
 /* small links get a larger area for a finger. It takes no room on the page. */
 :is(.crumb,.rc,.pl) a,.foot p a,.crow .t{display:inline-block;padding-block:12px;margin-block:-12px}
+.hero .by a{position:relative;display:inline-block}.hero .by a::after{content:"";position:absolute;inset:-12px 0}   /* easy to tap, while the frame stays close to the name */
 .crow .acts{display:flex;gap:4px 18px;align-items:center}
 .crow .acts a{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
 #hub-list{container-type:inline-size}

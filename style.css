@@ -310,7 +310,7 @@ button.node:hover{border-color:var(--brick)}button.node:active{border-bottom-wid
 .foot ul{list-style:none;margin:0;padding:0;columns:2}
 .foot li :is(a,button){white-space:nowrap;display:inline-flex;min-height:38px;align-items:center;font-weight:600;font-size:16px;line-height:inherit;padding:0}
 .foot :focus-visible{outline-offset:0}
-.foot p{font-size:15px;color:var(--muted);max-width:38em;margin-bottom:.8em}.foot .by{margin-top:18px}.foot .by a{display:block;width:fit-content;margin-block:-6px -12px;font:400 28px/1 var(--h);color:var(--ink)}
+.foot p{font-size:15px;color:var(--muted);max-width:38em;margin-bottom:.8em}.foot .by{margin-top:18px}.foot .by a{display:inline;padding:3.5px 0;margin:0;font-weight:600;color:var(--ink);white-space:nowrap}
 .running .foot{display:none}
 @media(max-width:860px){.foot .wrap{grid-template-columns:minmax(0,1fr)}.foot li :is(a,button){min-height:44px}}
 body:not(.running) main{min-height:calc(100svh - 64px)}   /* so the footer waits below the page while it loads, and under a short page it stays at the bottom */

@@ -259,7 +259,8 @@ function turnHtml(turn, cue, strong) {
   const ch = cue[2];
   const mine = turn.skip ? 'You asked to see the answer.' : [turn.t, turn.n != null ? sumText(turn.n, ch) : ''].filter(Boolean).join('\n');
   const verdict = ch && !turn.skip ? `<div class="mnote" style="align-self:flex-end">${turn.ok ? `<span class="ok">Your number is right.</span>` : `<span class="no">Your number is off.</span> ${esc(sumText(ch.v, ch))}.`}</div>` : '';
-  return bubble('c', 'You', mine) + verdict + bubble('strong', 'A strong answer', strong, 's' + P.n);
+  const note = `<div class="mnote" style="align-self:flex-end">This is one good way. A different route can be just as strong if the logic holds.${P.cues.slice(P.k + 1).some(Boolean) ? ' The case continues from this one.' : ''}</div>`;
+  return bubble('c', 'You', mine) + verdict + bubble('strong', 'A strong answer', strong, 's' + P.n) + note;
 }
 // Goes on with the conversation until it’s your turn again.
 function walk() {
@@ -396,7 +397,7 @@ function askRate() {
   const skipped = P.turns[P.n].skip, on = talks(); P.pan = 'rate';
   $('#pfoot').innerHTML = skipped
     ? `<div class="cue${on ? ' talks' : ''}">${on ? voiceBar() : ''}<div class="hd"><b tabindex="-1">${on ? 'Listen' : 'Read it'}, then say it in your own words</b><span>This one counts as missed.</span></div><button class="btn primary" type="button" data-act="play-rate" data-r="1">Go on</button></div>`
-    : `<div class="cue${on ? ' talks' : ''}" id="rate">${on ? voiceBar() : ''}<div class="hd"><b tabindex="-1">How close were you?</b><span>Be honest, it sets your skill scores.</span></div><div class="rate" role="group" aria-label="Rate your answer">${RATE.map((w, i) => `<button type="button" data-act="play-rate" data-r="${i + 1}" aria-label="${i + 1}: ${w}" title="${w}">${i + 1}</button>`).join('')}<span>1 is missed it, 3 is good enough, 5 is nailed it</span></div></div>`;
+    : `<div class="cue${on ? ' talks' : ''}" id="rate">${on ? voiceBar() : ''}<div class="hd"><b tabindex="-1">How well would your answer hold up?</b><span>Be honest, it sets your skill scores.</span></div><p>Did I answer the question?<br>Did I cover the main drivers without overlap?<br>Did I give a reason?</p><div class="rate" role="group" aria-label="Rate your answer">${RATE.map((w, i) => `<button type="button" data-act="play-rate" data-r="${i + 1}" aria-label="${i + 1}: ${w}" title="${w}">${i + 1}</button>`).join('')}<span>1 is missed it, 3 is good enough, 5 is nailed it</span></div></div>`;
   $(on ? '#pfoot .hd b' : skipped ? '#pfoot .btn' : '#rate button')?.focus({ preventScroll: true });   // the space bar was your Talk button, so it must not land on a mark
   pState('yours'); tickPlay();
 }

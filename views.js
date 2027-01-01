@@ -130,7 +130,7 @@ function home() {
   if (!hero) hero = {};
   const next = nextTask(), started = next && (next.d > 0 || dayTasks(0).some(t => t.done));
   $('#v-home').innerHTML = `<div class="hero"><div class="wrap"><div class="city">
-    <h1><span class="bob">Beat your past self.</span> <span class="bob">Then beat the case.</span></h1>
+    <h1><span class="bob">Beat your past self.</span> <span class="bob">Then ace the case.</span></h1>
     <p>Practise case interviews out loud, with a new case each time. ${MOCKS.length} written cases, short lessons, daily drills and the casebooks of ${SCHOOLS.length} top business schools get you ready.</p>
     <div class="row">${next ? `<a class="btn primary" href="${esc(next.t.href)}"${next.t.pick}>${started ? `Go on with day ${next.d + 1}` : 'Start the 14-day plan'}</a>` : '<a class="btn primary" href="#interview">Do a live interview</a>'}<a class="btn" href="#practice">Play a case</a></div>
     ${started ? `<p class="next">Next: ${esc(next.t.text)}</p>` : ''}
